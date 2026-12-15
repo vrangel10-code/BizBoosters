@@ -13,7 +13,7 @@ export async function resetDatabase(): Promise<void> {
       inventory_items, draws, activity_events, token_transactions, enrollments,
       room_cards, room_rarities,
       cards, room_educators, rooms,
-      audit_log, sessions, educator_invitations, rate_limits, users, schools
+      push_subscriptions, audit_log, sessions, educator_invitations, rate_limits, users, schools
     RESTART IDENTITY CASCADE
   `);
 }

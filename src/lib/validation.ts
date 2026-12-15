@@ -138,3 +138,18 @@ export const acknowledgeSchema = z.object({
   room_id: z.string().uuid(),
   note: z.string().trim().max(300).optional(),
 });
+
+// ─── Phone notifications ────────────────────────────────────────────────────
+
+/** The shape of `PushSubscription.toJSON()` in the browser. */
+export const pushSubscriptionSchema = z.object({
+  endpoint: z.string().url().startsWith('https://').max(2048),
+  keys: z.object({
+    p256dh: z.string().min(1).max(256),
+    auth: z.string().min(1).max(256),
+  }),
+});
+
+export const pushUnsubscribeSchema = z.object({
+  endpoint: z.string().url().max(2048),
+});

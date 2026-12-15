@@ -162,3 +162,11 @@ export const TrophyIcon = (p: IconProps) => (
     <path d="M10 17h4" />
   </Svg>
 );
+
+export const PhoneBellIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
+    <path d="M10.5 18.5h3" />
+    <path d="M9.5 12.5v-2a2.5 2.5 0 0 1 5 0v2l.8 1.2H8.7l.8-1.2Z" />
+  </Svg>
+);

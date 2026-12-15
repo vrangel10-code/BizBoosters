@@ -2280,3 +2280,32 @@ a.lootbox:active {
 .leaderboard .hint + .hint {
   margin-top: 0.25rem;
 }
+
+/* ─── Phone notifications toggle ──────────────────────────────────────────── */
+
+.phone-alerts .nav-label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.phone-alerts-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.phone-alerts-state {
+  flex: none;
+  padding: 0.0625rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+.phone-alerts.is-on .phone-alerts-state {
+  background: rgba(52, 211, 153, 0.16);
+  color: #6ee7b7;
+}

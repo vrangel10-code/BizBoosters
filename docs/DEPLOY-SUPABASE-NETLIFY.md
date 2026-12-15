@@ -1430,3 +1430,79 @@ It does not move the app closer to you. Every page still starts with a round
 trip from Malaysia to a US region, roughly 220 ms, and that is now the floor.
 Closing it means running the app in Asia too: a container host with a Singapore
 region, which also restores live updates — see [DEPLOY.md](DEPLOY.md).
+
+---
+
+## Appendix D — phone notifications when a card is used
+
+When a student uses a card, the lecturers of that room get a notification on
+their phone: **"Aisha Tan used Snack Rush — Finance 201"**. Tapping it opens the
+room. Students and administrators who do not teach the room get nothing.
+
+It is off until you do D.1 to D.3. Nothing breaks without it — the bell inside
+the app works as before.
+
+### D.1 — Make the key pair (once, ever)
+
+In the terminal, in the project folder:
+
+```
+pnpm exec web-push generate-vapid-keys
+```
+
+It prints a **Public Key** and a **Private Key**. Copy both into a text editor.
+
+Do this **once**. If you ever make a new pair, every phone that turned
+notifications on stops receiving them until it is turned on again.
+
+### D.2 — Put them in Netlify
+
+Netlify → your site → **Site configuration → Environment variables → Add a
+variable**, three times:
+
+| Key | Value |
+|---|---|
+| `VAPID_PUBLIC_KEY` | the Public Key |
+| `VAPID_PRIVATE_KEY` | the Private Key — tick **Contains secret values** |
+| `VAPID_SUBJECT` | `mailto:` followed by your email, e.g. `mailto:you@school.edu` |
+
+The subject is how Google or Apple would contact you if notifications from the
+site caused a problem. It is not shown to anyone.
+
+### D.3 — Add the new table, then redeploy
+
+The database needs one new table. With your `.env` pointing at Supabase's
+**Session pooler** (port 5432, as in C.2):
+
+```
+pnpm prisma migrate deploy
+```
+
+Expect `All migrations have been successfully applied.` Then in Netlify:
+**Deploys → Trigger deploy → Deploy site** so the new settings are picked up.
+
+### D.4 — Each lecturer turns it on, on each device
+
+- **Android (Chrome):** open the site, sign in, tap **Phone alerts** at
+  the bottom of the menu, then **Allow**. A test notification appears at once.
+- **iPhone / iPad (iOS 16.4 or newer):** notifications only work from the Home
+  Screen app, never a Safari tab.
+  1. Open the site in **Safari** → **Share** → **Add to Home Screen** → **Add**.
+  2. Open BizBoosters **from the new icon** and sign in.
+  3. Tap **Phone alerts** → **Allow**.
+- **Laptop:** the same button works in Chrome, Edge, Firefox and Safari.
+
+Each device is separate: a lecturer who wants them on phone and laptop turns
+them on in both.
+
+### If notifications do not arrive
+
+- The button says **Blocked**: notifications were refused once. Allow them in
+  the phone's Settings → Notifications (iPhone: under BizBoosters; Android:
+  under Chrome → Site settings), then tap the button again.
+- **Do Not Disturb, Focus or battery saver** can hold notifications back. That
+  is the phone's decision.
+- Some school Wi-Fi blocks Google's or Apple's notification servers. Try on
+  mobile data.
+- Clearing the browser's data, or deleting and re-adding the Home Screen icon,
+  turns notifications off for that device. Tap the button again.

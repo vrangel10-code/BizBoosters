@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { api } from '@/components/api';
 import Brand from '@/components/brand';
 import { SIDEBAR_COOKIE } from '@/lib/ui-prefs';
+import PhoneAlerts from '@/components/phone-alerts';
 import NotificationBell from '@/components/notification-bell';
 import {
   ActivityIcon,
@@ -265,6 +266,7 @@ export default function AppShell({
               <span>{userDetail}</span>
             </span>
           </div>
+          {role !== 'student' ? <PhoneAlerts collapsed={collapsed} /> : null}
           <button
             type="button"
             className="nav-link"
