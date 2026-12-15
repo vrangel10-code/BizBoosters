@@ -22,6 +22,14 @@ const { previewInvitation } = await import('../src/server/services/invitations')
 const { POST: loginRoute } = await import('../src/app/api/v1/auth/login/route');
 const rooms = await import('../src/app/api/v1/rooms/route');
 const roomStudents = await import('../src/app/api/v1/rooms/[roomId]/students/route');
+const roomImport = await import('../src/app/api/v1/rooms/[roomId]/students/import/route');
+const roomStudent = await import('../src/app/api/v1/rooms/[roomId]/students/[enrollmentId]/route');
+const roomReset = await import(
+  '../src/app/api/v1/rooms/[roomId]/students/[enrollmentId]/reset-password/route'
+);
+const award = await import('../src/app/api/v1/rooms/[roomId]/tokens/award/route');
+const schoolStudents = await import('../src/app/api/v1/students/route');
+const schoolImport = await import('../src/app/api/v1/students/import/route');
 const roomDelete = await import('../src/app/api/v1/rooms/[roomId]/delete/route');
 const cards = await import('../src/app/api/v1/cards/route');
 const card = await import('../src/app/api/v1/cards/[id]/route');
@@ -81,20 +89,60 @@ afterAll(async () => {
  * against the API, not the interface: hiding a link is not access control.
  */
 describe('a lecturer', () => {
-  it('creates a room and adds students to it', async () => {
-    await signInAs('lecturer@school.edu');
+  it('creates a room, but cannot create students or put them in rooms', async () => {
+    await signInAs('admin@school.edu');
+    const existing = await read(
+      await schoolStudents.POST(request('POST', { display_name: 'Aisha Tan' })),
+    );
+    expect(existing.status).toBe(201);
 
+    await signInAs('lecturer@school.edu');
     const room = await read(await rooms.POST(request('POST', { name: 'Marketing 101' })));
     expect(room.status).toBe(201);
     const roomId = room.body.room.id as string;
+    const inRoom = params({ roomId });
 
-    const student = await read(
-      await roomStudents.POST(
-        request('POST', { display_name: 'Aisha Tan' }),
-        params({ roomId }),
-      ),
+    const attempts = [
+      await roomStudents.POST(request('POST', { display_name: 'Ben Cole' }), inRoom),
+      await roomStudents.POST(request('POST', { student_ids: [existing.body.student.id] }), inRoom),
+      await roomImport.POST(request('POST', { csv: 'Ben Cole' }), inRoom),
+      await schoolStudents.POST(request('POST', { display_name: 'Ben Cole' })),
+      await schoolStudents.GET(request('GET')),
+      await schoolImport.POST(request('POST', { csv: 'Ben Cole' })),
+    ];
+    expect(attempts.map((response) => response.status)).toEqual([403, 403, 403, 403, 403, 403]);
+    expect(await prisma.user.count({ where: { role: 'student' } })).toBe(1);
+    expect(await prisma.enrollment.count()).toBe(0);
+  });
+
+  it('manages the students the administrator put in their room', async () => {
+    await signInAs('lecturer@school.edu');
+    const room = await read(await rooms.POST(request('POST', { name: 'Marketing 101' })));
+    const roomId = room.body.room.id as string;
+
+    await signInAs('admin@school.edu');
+    const created = await read(
+      await schoolStudents.POST(request('POST', { display_name: 'Aisha Tan', room_id: roomId })),
     );
-    expect(student.status).toBe(201);
+    expect(created.status).toBe(201);
+    const enrollmentId = created.body.student.enrollment_id as string;
+    expect(enrollmentId).toBeTruthy();
+
+    await signInAs('lecturer@school.edu');
+    const awarded = await award.POST(
+      request('POST', { enrollment_ids: [enrollmentId], amount: 20 }),
+      params({ roomId }),
+    );
+    expect(awarded.status).toBe(200);
+
+    const reset = await read(
+      await roomReset.POST(request('POST'), params({ roomId, enrollmentId })),
+    );
+    expect(reset.status).toBe(200);
+    expect(reset.body.credentials.default_password).toBeTruthy();
+
+    const removed = await roomStudent.DELETE(request('DELETE'), params({ roomId, enrollmentId }));
+    expect(removed.status).toBe(200);
   });
 
   it('sees only their own rooms, not the administrator’s', async () => {
@@ -204,5 +252,78 @@ describe('inviting a lecturer', () => {
 
     const listed = await read(await invitations.GET(request('GET')));
     expect(JSON.stringify(listed.body)).not.toMatch(/invite\//);
+  });
+});
+
+/**
+ * One administrator issues every login, so the same student is not made twice.
+ */
+describe('student accounts', () => {
+  it('refuses a second account with the same name unless confirmed', async () => {
+    await signInAs('admin@school.edu');
+    const first = await read(
+      await schoolStudents.POST(request('POST', { display_name: 'Aisha Tan' })),
+    );
+    expect(first.status).toBe(201);
+
+    const again = await read(
+      await schoolStudents.POST(request('POST', { display_name: '  aisha   TAN ' })),
+    );
+    expect(again.status).toBe(409);
+    expect(again.body.error.code).toBe('possible_duplicate');
+    expect(again.body.error.details.existing_login_ids).toEqual([first.body.student.login_id]);
+
+    const namesake = await read(
+      await schoolStudents.POST(
+        request('POST', { display_name: 'Aisha Tan', allow_duplicate_name: true }),
+      ),
+    );
+    expect(namesake.status).toBe(201);
+    expect(namesake.body.student.login_id).not.toBe(first.body.student.login_id);
+  });
+
+  it('skips names already at the school, or repeated in the list', async () => {
+    await signInAs('admin@school.edu');
+    const existing = await read(
+      await schoolStudents.POST(request('POST', { display_name: 'Aisha Tan' })),
+    );
+
+    const imported = await read(
+      await schoolImport.POST(request('POST', { csv: 'Aisha Tan\nBen Cole\nben cole\nChi Nwosu' })),
+    );
+    expect(imported.status).toBe(201);
+    expect(imported.body.created.map((row: { display_name: string }) => row.display_name)).toEqual([
+      'Ben Cole',
+      'Chi Nwosu',
+    ]);
+    expect(imported.body.skipped).toEqual([
+      expect.objectContaining({
+        row: 1,
+        name: 'Aisha Tan',
+        duplicate: true,
+        existing_login_id: existing.body.student.login_id,
+      }),
+      expect.objectContaining({ row: 3, name: 'ben cole', duplicate: true }),
+    ]);
+    expect(await prisma.user.count({ where: { role: 'student' } })).toBe(3);
+
+    const anyway = await read(
+      await schoolImport.POST(request('POST', { csv: 'Aisha Tan', allow_duplicates: true })),
+    );
+    expect(anyway.body.created).toHaveLength(1);
+  });
+
+  it('puts imported students straight into a room when one is chosen', async () => {
+    await signInAs('admin@school.edu');
+    const room = await read(await rooms.POST(request('POST', { name: 'Marketing 101' })));
+    const roomId = room.body.room.id as string;
+
+    const imported = await read(
+      await schoolImport.POST(request('POST', { csv: 'Aisha Tan\nBen Cole', room_id: roomId })),
+    );
+    expect(imported.body.created.every((row: { enrollment_id: string }) => row.enrollment_id)).toBe(
+      true,
+    );
+    expect(await prisma.enrollment.count({ where: { roomId, status: 'active' } })).toBe(2);
   });
 });

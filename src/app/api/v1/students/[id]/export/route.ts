@@ -1,4 +1,4 @@
-import { requireEducator } from '@/server/auth/guard';
+import { requireAdmin } from '@/server/auth/guard';
 import { exportStudentData } from '@/server/services/exports';
 import { recordAudit } from '@/server/services/audit';
 import { prisma } from '@/server/db';
@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic';
  */
 export const GET = handle(
   async (request: Request, context: { params: Promise<{ id: string }> }) => {
-    const { user } = await requireEducator();
+    const { user } = await requireAdmin();
     const { id } = await context.params;
 
     const student = await prisma.user.findUnique({ where: { id } });

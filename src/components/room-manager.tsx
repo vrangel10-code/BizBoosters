@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, ApiRequestError } from '@/components/api';
 
@@ -28,16 +29,21 @@ interface Credentials {
 export default function RoomManager({
   roomId,
   roster,
+  canAddStudents,
 }: {
   roomId: string;
   roster: RosterRow[];
+  /**
+   * Administrators place students in rooms; lecturers look after the students
+   * already there. The server enforces this — the prop only keeps the page from
+   * offering a button that would be refused.
+   */
+  canAddStudents: boolean;
 }) {
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [amount, setAmount] = useState('20');
   const [note, setNote] = useState('');
-  const [newName, setNewName] = useState('');
-  const [csv, setCsv] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -80,7 +86,10 @@ export default function RoomManager({
     run(async () => {
       const parsed = Number(amount);
       if (!Number.isInteger(parsed) || parsed <= 0) {
-        throw new ApiRequestError('validation_failed', 'Enter a whole number of tokens above zero.');
+        throw new ApiRequestError(
+          'validation_failed',
+          'Enter a whole number of tokens above zero.',
+        );
       }
       const result = await api<{ awarded: unknown[] }>(`/rooms/${roomId}/tokens/award`, {
         method: 'POST',
@@ -97,36 +106,6 @@ export default function RoomManager({
       );
       setSelected(new Set());
       setNote('');
-    });
-
-  const addStudent = () =>
-    run(async () => {
-      const result = await api<{ credentials: Credentials; student: { display_name: string } }>(
-        `/rooms/${roomId}/students`,
-        { method: 'POST', body: JSON.stringify({ display_name: newName }) },
-      );
-      setIssued([{ ...result.credentials, display_name: result.student.display_name }]);
-      setNewName('');
-    });
-
-  const importCsv = () =>
-    run(async () => {
-      const result = await api<{
-        created: Credentials[];
-        skipped: { row: number; name: string; reason: string }[];
-      }>(`/rooms/${roomId}/students/import`, {
-        method: 'POST',
-        body: JSON.stringify({ csv }),
-      });
-      setIssued(result.created);
-      setCsv('');
-      if (result.skipped.length > 0) {
-        setError(
-          `${result.skipped.length} row(s) skipped: ${result.skipped
-            .map((row) => `line ${row.row} (${row.name}) — ${row.reason}`)
-            .join('; ')}`,
-        );
-      }
     });
 
   /**
@@ -187,7 +166,9 @@ export default function RoomManager({
     if (!confirmed) return;
 
     return run(async () => {
-      await api(`/rooms/${roomId}/students/${student.enrollment_id}`, { method: 'DELETE' });
+      await api(`/rooms/${roomId}/students/${student.enrollment_id}`, {
+        method: 'DELETE',
+      });
       setMessage(`${student.display_name} has been removed from this room.`);
     });
   };
@@ -305,7 +286,11 @@ export default function RoomManager({
         </div>
 
         {roster.length === 0 ? (
-          <p className="muted">No students yet. Add some below.</p>
+          <p className="muted">
+            {canAddStudents
+              ? 'No students yet. Add some below.'
+              : 'No students yet. Your administrator adds students to rooms — ask them to add your class.'}
+          </p>
         ) : (
           <>
             <table className="roster">
@@ -429,18 +414,10 @@ export default function RoomManager({
         )}
       </section>
 
-      {/*
-        Three ways to add students, which used to be three full panels stacked
-        under the roster. They are alternatives, so they sit behind disclosures:
-        the page shows the roster first, and only the route the educator picks
-        opens up.
-      */}
-      <section className="panel">
-        <h2 className="panel-title">Add students</h2>
-
-        <details className="disclosure">
-          <summary>From students already at your school</summary>
-          <div className="disclosure-body">
+      {canAddStudents ? (
+        <section className="panel">
+          <h2 className="panel-title">Add students</h2>
+          <div>
             <p className="muted">
               A student in two classes is one account with two enrolments — one login, with tokens
               and cards counted separately per room.
@@ -496,48 +473,18 @@ export default function RoomManager({
               </button>
             )}
           </div>
-        </details>
-
-        <details className="disclosure">
-          <summary>Create one new student</summary>
-          <div className="disclosure-body">
-            <label htmlFor="new-name">Student&apos;s name</label>
-            <div className="inline-form">
-              <input
-                id="new-name"
-                placeholder="Aisha Tan"
-                value={newName}
-                onChange={(event) => setNewName(event.target.value)}
-              />
-              <button disabled={busy || !newName.trim()} onClick={addStudent}>
-                Create
-              </button>
-            </div>
-          </div>
-        </details>
-
-        <details className="disclosure">
-          <summary>Paste a whole class list</summary>
-          <div className="disclosure-body">
-            <label htmlFor="csv">One name per line</label>
-            <textarea
-              id="csv"
-              rows={6}
-              placeholder={'Aisha Tan\nBen Cole\nChi Nwosu'}
-              value={csv}
-              onChange={(event) => setCsv(event.target.value)}
-            />
-            <p className="muted small">
-              To set login IDs yourself, add a comma and an ID: <code>Aisha Tan,s1234567a</code>
-            </p>
-            <div className="actions">
-              <button disabled={busy || !csv.trim()} onClick={importCsv}>
-                Import class list
-              </button>
-            </div>
-          </div>
-        </details>
-      </section>
+          <p className="hint">
+            New to the school? Create their account on the{' '}
+            <Link href={`/admin/students?room=${roomId}`}>Students page</Link> and choose this room
+            there.
+          </p>
+        </section>
+      ) : (
+        <p className="muted small">
+          Students are added to rooms by your administrator. You can award tokens, reset passwords
+          and remove students here.
+        </p>
+      )}
     </div>
   );
 }

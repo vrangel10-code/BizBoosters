@@ -1,8 +1,10 @@
+import LeaderboardPanel from '@/components/leaderboard';
 import LootboxLink from '@/components/lootbox-link';
 import PageHeader from '@/components/page-header';
 import { describeActivity, describeTokenReason, sentenceCase } from '@/lib/activity-text';
 import { loadStudentRoom } from '@/server/auth/current';
 import { listActivity } from '@/server/services/activity';
+import { roomLeaderboard } from '@/server/services/leaderboard';
 import { listTokenTransactions } from '@/server/services/tokens';
 
 export const dynamic = 'force-dynamic';
@@ -18,7 +20,7 @@ export default async function StudentRoomPage({
 
   // Filtered to this student's own enrolment on the server. There is no query
   // parameter through which another student's history could be requested.
-  const [activity, ledger] = await Promise.all([
+  const [activity, ledger, board] = await Promise.all([
     listActivity({
       roomId,
       subjectEnrollmentId: enrollment.id,
@@ -26,6 +28,7 @@ export default async function StudentRoomPage({
       limit: 30,
     }),
     listTokenTransactions(enrollment.id, 30),
+    roomLeaderboard(roomId, { viewerEnrollmentId: enrollment.id }),
   ]);
 
   const affordable = Math.floor(enrollment.tokenBalance / room.drawCostTokens);
@@ -50,6 +53,8 @@ export default async function StudentRoomPage({
           </div>
           <LootboxLink href={`/rooms/${roomId}/draw`} affordable={affordable} shortfall={shortfall} />
         </section>
+
+        <LeaderboardPanel board={board} viewerEnrollmentId={enrollment.id} />
 
         <div className="split">
           <section className="panel">

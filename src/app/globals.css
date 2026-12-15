@@ -2165,3 +2165,118 @@ a.lootbox:active {
     align-items: stretch;
   }
 }
+
+/* ─── Student directory ───────────────────────────────────────────────────── */
+
+.table-scroll {
+  overflow-x: auto;
+}
+.room-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.room-chip {
+  padding: 0.0625rem 0.5rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+/* Printing the sign-in details: only the credentials table, on plain paper. */
+@media print {
+  .sidebar,
+  .topbar,
+  .drawer-backdrop,
+  .page-header,
+  .alert,
+  .panel:not(.credentials),
+  .credentials .actions,
+  .credentials .tag {
+    display: none !important;
+  }
+  body,
+  .app-main,
+  .panel {
+    background: #fff !important;
+    color: #000 !important;
+    border: 0 !important;
+  }
+  .credentials code {
+    color: #000 !important;
+  }
+}
+
+/* ─── Leaderboard ─────────────────────────────────────────────────────────── */
+
+.leader-list {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.leader-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+}
+.leader-row.is-viewer {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.leader-rank {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.leader-rank.medal-gold {
+  background: rgba(251, 191, 36, 0.22);
+  color: #fcd34d;
+}
+.leader-rank.medal-silver {
+  background: rgba(203, 213, 225, 0.2);
+  color: #e2e8f0;
+}
+.leader-rank.medal-bronze {
+  background: rgba(217, 119, 6, 0.2);
+  color: #fdba74;
+}
+.leader-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 550;
+}
+.leader-score {
+  flex: 0 0 auto;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.leader-score .muted {
+  font-weight: 400;
+  font-size: 0.8125rem;
+}
+.leader-gap {
+  padding: 0 0.75rem;
+  color: var(--muted);
+  line-height: 1;
+}
+.leaderboard .hint {
+  margin: 0.75rem 0 0;
+}
+.leaderboard .hint + .hint {
+  margin-top: 0.25rem;
+}

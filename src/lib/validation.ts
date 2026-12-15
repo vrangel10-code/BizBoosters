@@ -35,6 +35,10 @@ export const createStudentSchema = z.object({
     .max(64)
     .regex(/^[a-zA-Z0-9._-]+$/, 'Login IDs may use letters, numbers, dots, dashes and underscores.')
     .optional(),
+  /** Confirms a second student with the same name is a different person. */
+  allow_duplicate_name: z.boolean().optional(),
+  /** School-level create only: also place the new student in this room. */
+  room_id: z.string().uuid().optional(),
 });
 
 // ─── Phase 1 ────────────────────────────────────────────────────────────────
@@ -60,6 +64,9 @@ export const addStudentsSchema = z.object({
 
 export const importRosterSchema = z.object({
   csv: z.string().min(1, 'Paste at least one student.').max(100_000),
+  allow_duplicates: z.boolean().optional(),
+  /** School-level import only: also place the new students in this room. */
+  room_id: z.string().uuid().optional(),
 });
 
 export const awardTokensSchema = z.object({

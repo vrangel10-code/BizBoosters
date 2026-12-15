@@ -1,18 +1,22 @@
-import { loadEducatorRoom } from '@/server/auth/current';
+import { loadEducatorRoom, requireSignedIn } from '@/server/auth/current';
+import { isAdminRole } from '@/lib/ui-prefs';
 import { listRoster } from '@/server/services/roster';
 import PageHeader from '@/components/page-header';
 import RoomManager from '@/components/room-manager';
 
 export const dynamic = 'force-dynamic';
 
-/** The roster: award and correct tokens, add students, reset and remove. */
+/**
+ * The roster: award and correct tokens, reset passwords, remove. Adding
+ * students is the administrator's, so lecturers see the roster without it.
+ */
 export default async function RoomStudentsPage({
   params,
 }: {
   params: Promise<{ roomId: string }>;
 }) {
   const { roomId } = await params;
-  const { room } = await loadEducatorRoom(roomId);
+  const [{ room }, session] = await Promise.all([loadEducatorRoom(roomId), requireSignedIn()]);
   const roster = await listRoster(roomId);
 
   return (
@@ -29,7 +33,11 @@ export default async function RoomStudentsPage({
           </a>
         }
       />
-      <RoomManager roomId={roomId} roster={roster} />
+      <RoomManager
+        roomId={roomId}
+        roster={roster}
+        canAddStudents={isAdminRole(session.user.role)}
+      />
     </>
   );
 }

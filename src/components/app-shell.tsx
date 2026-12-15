@@ -10,6 +10,7 @@ import NotificationBell from '@/components/notification-bell';
 import {
   ActivityIcon,
   BagIcon,
+  CapIcon,
   CatalogIcon,
   ChestIcon,
   ChevronLeftIcon,
@@ -127,8 +128,9 @@ export default function AppShell({
           { href: '/dashboard', label: isAdmin ? 'All rooms' : 'My rooms', Icon: HomeIcon },
           ...(isAdmin
             ? [
-                { href: '/cards', label: 'Card catalog', Icon: CatalogIcon },
+                { href: '/admin/students', label: 'Students', Icon: CapIcon },
                 { href: '/admin/lecturers', label: 'Lecturers', Icon: UsersIcon },
+                { href: '/cards', label: 'Card catalog', Icon: CatalogIcon },
               ]
             : []),
         ];

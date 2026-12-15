@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { requireEducator } from '@/server/auth/guard';
+import { requireAdmin } from '@/server/auth/guard';
 import { deleteStudent, previewStudentDeletion } from '@/server/services/retention';
 import { clientIp, handle, json, parseBody } from '@/server/http';
 
@@ -10,7 +10,7 @@ const bodySchema = z.object({ confirm: z.string().min(1) });
 /** What erasing this student would destroy — shown before anything happens. */
 export const GET = handle(
   async (_request: Request, context: { params: Promise<{ id: string }> }) => {
-    const { user } = await requireEducator();
+    const { user } = await requireAdmin();
     const { id } = await context.params;
     return json({ preview: await previewStudentDeletion(user, id) });
   },
@@ -22,7 +22,7 @@ export const GET = handle(
  */
 export const POST = handle(
   async (request: Request, context: { params: Promise<{ id: string }> }) => {
-    const { user } = await requireEducator();
+    const { user } = await requireAdmin();
     const { id } = await context.params;
     const body = await parseBody(request, bodySchema);
 

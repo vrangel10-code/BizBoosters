@@ -85,6 +85,13 @@ beforeEach(async () => {
     email: 'sam@school.edu',
     password: 'correct-horse-battery',
   });
+  // Students are put into rooms by the administrator, then run by the lecturer.
+  await seedUser({
+    schoolId: school.id,
+    role: 'school_admin',
+    email: 'office@school.edu',
+    password: 'correct-horse-battery',
+  });
 });
 
 afterAll(async () => {
@@ -98,9 +105,9 @@ async function setupRoom() {
   const roomResponse = await read(await createRoomRoute(post({ name: 'Enterprise 7B' })));
   const roomId = roomResponse.body.room.id as string;
 
-  // Create both students first, while still signed in as the educator. Signing
-  // in as a student mid-loop would replace the session and make the next
-  // creation a forbidden student-acting-as-educator call.
+  // The administrator creates both students into the lecturer's room. Both are
+  // created before any student signs in, since that would replace the session.
+  await signInAs('office@school.edu', 'correct-horse-battery');
   const issued: { name: string; loginId: string; defaultPassword: string; enrollmentId: string }[] =
     [];
 

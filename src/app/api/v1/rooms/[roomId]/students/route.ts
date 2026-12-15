@@ -22,9 +22,13 @@ export const GET = handle(
  * because a student in two classes is one account with two enrolments, not two
  * accounts.
  */
+// Creating and enrolling students is the administrator's job, so one person
+// issues login IDs and the same student cannot end up with two accounts.
+// Lecturers manage the students already in their rooms (remove, reset a
+// password, award tokens) through the room-scoped routes.
 export const POST = handle(
   async (request: Request, context: { params: Promise<{ roomId: string }> }) => {
-    const { user } = await requireAuth({ roles: ['educator', 'school_admin', 'super_admin'] });
+    const { user } = await requireAuth({ roles: ['school_admin', 'super_admin'] });
     const schoolId = requireSchoolScope(user);
     const { roomId } = await context.params;
     await requireRoomEducator(user, roomId);
@@ -51,6 +55,7 @@ export const POST = handle(
       displayName: body.display_name,
       loginId: body.login_id ?? null,
       ip,
+      allowDuplicateName: body.allow_duplicate_name ?? false,
     });
 
     return created({

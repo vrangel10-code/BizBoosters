@@ -76,6 +76,13 @@ beforeEach(async () => {
     email: 'sam@school.edu',
     password: 'correct-horse-battery',
   });
+  // Student accounts are created by the school's administrator, not lecturers.
+  await seedUser({
+    schoolId: school.id,
+    role: 'school_admin',
+    email: 'office@school.edu',
+    password: 'correct-horse-battery',
+  });
 });
 
 afterAll(async () => {
@@ -130,7 +137,7 @@ describe('unauthenticated access', () => {
 
 describe('first-login gate', () => {
   const createStudentAndSignIn = async () => {
-    await signIn('sam@school.edu', 'correct-horse-battery');
+    await signIn('office@school.edu', 'correct-horse-battery');
     const { body } = await read(
       await createStudentRoute(post('/students', { display_name: 'Aisha Tan' })),
     );
@@ -142,7 +149,7 @@ describe('first-login gate', () => {
   };
 
   it('signals must_change_password at login', async () => {
-    await signIn('sam@school.edu', 'correct-horse-battery');
+    await signIn('office@school.edu', 'correct-horse-battery');
     const { body } = await read(
       await createStudentRoute(post('/students', { display_name: 'Aisha Tan' })),
     );
@@ -273,8 +280,17 @@ describe('first-login gate', () => {
 });
 
 describe('role authorization', () => {
-  it('forbids a student from creating students', async () => {
+  it('forbids a lecturer from creating or listing school students', async () => {
     await signIn('sam@school.edu', 'correct-horse-battery');
+    const attempt = await read(
+      await createStudentRoute(post('/students', { display_name: 'Aisha Tan' })),
+    );
+    expect(attempt.status).toBe(403);
+    expect((await read(await listStudentsRoute(get('/students')))).status).toBe(403);
+  });
+
+  it('forbids a student from creating students', async () => {
+    await signIn('office@school.edu', 'correct-horse-battery');
     const { body } = await read(
       await createStudentRoute(post('/students', { display_name: 'Aisha Tan' })),
     );
@@ -348,7 +364,7 @@ describe('role authorization', () => {
 
 describe('student credentials', () => {
   it('returns the default password exactly once, at creation', async () => {
-    await signIn('sam@school.edu', 'correct-horse-battery');
+    await signIn('office@school.edu', 'correct-horse-battery');
 
     const created = await read(
       await createStudentRoute(post('/students', { display_name: 'Aisha Tan' })),

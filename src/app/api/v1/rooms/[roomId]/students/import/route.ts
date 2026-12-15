@@ -11,9 +11,13 @@ export const dynamic = 'force-dynamic';
  * a mail merge. There is no way to read them back afterwards — only the hashes
  * are stored — so the response is the moment that matters.
  */
+// Creating and enrolling students is the administrator's job, so one person
+// issues login IDs and the same student cannot end up with two accounts.
+// Lecturers manage the students already in their rooms (remove, reset a
+// password, award tokens) through the room-scoped routes.
 export const POST = handle(
   async (request: Request, context: { params: Promise<{ roomId: string }> }) => {
-    const { user } = await requireAuth({ roles: ['educator', 'school_admin', 'super_admin'] });
+    const { user } = await requireAuth({ roles: ['school_admin', 'super_admin'] });
     const schoolId = requireSchoolScope(user);
     const { roomId } = await context.params;
     await requireRoomEducator(user, roomId);
@@ -26,6 +30,7 @@ export const POST = handle(
       roomId,
       csv: body.csv,
       ip: clientIp(request),
+      allowDuplicates: body.allow_duplicates ?? false,
     });
 
     return created({

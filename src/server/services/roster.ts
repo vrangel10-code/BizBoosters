@@ -1,7 +1,12 @@
 import type { Enrollment, User } from '@prisma/client';
 import { prisma } from '../db';
 import { apiError } from '../errors';
-import { createStudent, type StudentCredentials } from './students';
+import {
+  cleanStudentName,
+  createStudent,
+  findStudentsNamed,
+  type StudentCredentials,
+} from './students';
 import { recordActivity } from './activity';
 
 export interface RosterRow {
@@ -105,6 +110,11 @@ export interface CreatedStudentRow extends StudentCredentials {
   enrollmentId: string;
 }
 
+/** An imported student; `enrollmentId` is null when no room was chosen. */
+export interface ImportedStudentRow extends StudentCredentials {
+  enrollmentId: string | null;
+}
+
 export interface CreateAndEnrollInput {
   actor: User;
   schoolId: string;
@@ -112,6 +122,7 @@ export interface CreateAndEnrollInput {
   displayName: string;
   loginId?: string | null;
   ip: string;
+  allowDuplicateName?: boolean;
 }
 
 export async function createAndEnrollStudent({
@@ -121,8 +132,16 @@ export async function createAndEnrollStudent({
   displayName,
   loginId,
   ip,
+  allowDuplicateName,
 }: CreateAndEnrollInput): Promise<CreatedStudentRow> {
-  const credentials = await createStudent({ actor, schoolId, displayName, loginId, ip });
+  const credentials = await createStudent({
+    actor,
+    schoolId,
+    displayName,
+    loginId,
+    ip,
+    allowDuplicateName,
+  });
   const enrollment = await enroll(roomId, credentials.userId);
 
   await recordActivity({
@@ -142,8 +161,16 @@ export interface ImportRow {
 }
 
 export interface ImportResult {
-  created: CreatedStudentRow[];
-  skipped: { row: number; name: string; reason: string }[];
+  created: ImportedStudentRow[];
+  skipped: {
+    row: number;
+    name: string;
+    reason: string;
+    /** True when the row was held back only because of its name. */
+    duplicate?: boolean;
+    /** Set when the name matches a student who already has an account. */
+    existing_login_id?: string | null;
+  }[];
 }
 
 /**
@@ -204,9 +231,12 @@ export function parseRosterCsv(input: string): ImportRow[] {
 export interface ImportRosterInput {
   actor: User;
   schoolId: string;
-  roomId: string;
+  /** Null creates the accounts without placing them in a room. */
+  roomId: string | null;
   csv: string;
   ip: string;
+  /** Create rows whose name matches an existing student instead of skipping them. */
+  allowDuplicates?: boolean;
 }
 
 /**
@@ -223,6 +253,7 @@ export async function importRoster({
   roomId,
   csv,
   ip,
+  allowDuplicates = false,
 }: ImportRosterInput): Promise<ImportResult> {
   const rows = parseRosterCsv(csv);
 
@@ -233,24 +264,70 @@ export async function importRoster({
     throw apiError('validation_failed', 'Import up to 200 students at a time.');
   }
 
-  const created: CreatedStudentRow[] = [];
+  const created: ImportedStudentRow[] = [];
   const skipped: ImportResult['skipped'] = [];
+  const seenInPaste = new Map<string, number>();
 
   for (const [index, row] of rows.entries()) {
+    const rowNumber = index + 1;
+    const key = cleanStudentName(row.displayName).toLowerCase();
+
+    if (!allowDuplicates) {
+      // The same name twice in one paste is almost always a copy-paste slip.
+      const earlier = seenInPaste.get(key);
+      if (earlier !== undefined) {
+        skipped.push({
+          row: rowNumber,
+          name: row.displayName,
+          reason: `Same name as line ${earlier} in this list.`,
+          duplicate: true,
+        });
+        continue;
+      }
+
+      const namesakes = await findStudentsNamed(schoolId, row.displayName);
+      if (namesakes.length > 0) {
+        skipped.push({
+          row: rowNumber,
+          name: row.displayName,
+          reason: 'A student with this name already exists.',
+          duplicate: true,
+          existing_login_id: namesakes[0]!.loginId,
+        });
+        seenInPaste.set(key, rowNumber);
+        continue;
+      }
+    }
+    seenInPaste.set(key, rowNumber);
+
     try {
-      created.push(
-        await createAndEnrollStudent({
+      if (roomId) {
+        created.push(
+          await createAndEnrollStudent({
+            actor,
+            schoolId,
+            roomId,
+            displayName: row.displayName,
+            loginId: row.loginId ?? null,
+            ip,
+            // Already checked above, against this paste as well as the school.
+            allowDuplicateName: true,
+          }),
+        );
+      } else {
+        const credentials = await createStudent({
           actor,
           schoolId,
-          roomId,
           displayName: row.displayName,
           loginId: row.loginId ?? null,
           ip,
-        }),
-      );
+          allowDuplicateName: true,
+        });
+        created.push({ ...credentials, enrollmentId: null });
+      }
     } catch (error) {
       skipped.push({
-        row: index + 1,
+        row: rowNumber,
         name: row.displayName,
         reason:
           error instanceof Error && 'code' in error && error.code === 'login_id_in_use'
@@ -262,6 +339,13 @@ export async function importRoster({
 
   return { created, skipped };
 }
+
+/**
+ * The note on the ledger row that clears a removed student's balance. The
+ * leaderboard leaves this row out: it is housekeeping, not a penalty, so a
+ * student who is re-added keeps what they earned.
+ */
+export const REMOVAL_NOTE = 'Removed from the room';
 
 /**
  * Soft removal. History and the token ledger are retained — a student who left
@@ -339,7 +423,7 @@ export async function removeStudent(
           delta: -enrollment.tokenBalance,
           balanceAfter: 0,
           reason: 'educator_adjustment',
-          note: 'Removed from the room',
+          note: REMOVAL_NOTE,
           actorUserId: actor.id,
         },
       });

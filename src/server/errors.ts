@@ -17,6 +17,7 @@ export type ErrorCode =
   | 'invitation_already_accepted'
   | 'email_in_use'
   | 'login_id_in_use'
+  | 'possible_duplicate'
   | 'rate_limited'
   | 'room_archived'
   | 'version_conflict'
@@ -50,6 +51,7 @@ const STATUS: Record<ErrorCode, number> = {
   invitation_already_accepted: 409,
   email_in_use: 409,
   login_id_in_use: 409,
+  possible_duplicate: 409,
   rate_limited: 429,
   room_archived: 409,
   version_conflict: 409,

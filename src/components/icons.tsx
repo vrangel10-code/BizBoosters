@@ -143,3 +143,22 @@ export const CloseIcon = (p: IconProps) => (
     <path d="M6 6l12 12M18 6L6 18" />
   </Svg>
 );
+
+export const CapIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M2 9.5 12 5l10 4.5-10 4.5L2 9.5Z" />
+    <path d="M6 11.3V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.7" />
+    <path d="M22 9.5V15" />
+  </Svg>
+);
+
+export const TrophyIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M8 4h8v5a4 4 0 0 1-8 0V4Z" />
+    <path d="M16 5.5h3a2.5 2.5 0 0 1-3 3.5" />
+    <path d="M8 5.5H5a2.5 2.5 0 0 0 3 3.5" />
+    <path d="M12 13v4" />
+    <path d="M8.5 20h7" />
+    <path d="M10 17h4" />
+  </Svg>
+);

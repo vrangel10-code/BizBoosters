@@ -32,8 +32,15 @@ const expectApiError = async (promise: Promise<unknown>, code: string) => {
   );
 };
 
-const newStudent = (displayName = 'Aisha Tan', loginId?: string) =>
-  createStudent({ actor: educator, schoolId: school.id, displayName, loginId, ip: testIp });
+const newStudent = (displayName = 'Aisha Tan', loginId?: string, allowDuplicateName = false) =>
+  createStudent({
+    actor: educator,
+    schoolId: school.id,
+    displayName,
+    loginId,
+    ip: testIp,
+    allowDuplicateName,
+  });
 
 describe('createStudent', () => {
   it('returns usable credentials and forces a change at first login', async () => {
@@ -89,7 +96,7 @@ describe('createStudent', () => {
     const names = ['Aisha Tan', 'Aisha Tan', 'Aisha Tan', 'Aisha Tan'];
     const ids = new Set<string>();
     for (const name of names) {
-      ids.add((await newStudent(name)).loginId);
+      ids.add((await newStudent(name, undefined, true)).loginId);
     }
     expect(ids.size).toBe(names.length);
   });

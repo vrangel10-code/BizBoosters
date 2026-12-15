@@ -1,4 +1,4 @@
-import { requireEducator } from '@/server/auth/guard';
+import { requireAdmin } from '@/server/auth/guard';
 import { resetStudentPassword } from '@/server/services/students';
 import { clientIp, handle, json } from '@/server/http';
 
@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 /** Two clicks in the UI. Students forget passwords weekly. */
 export const POST = handle(
   async (request: Request, context: { params: Promise<{ id: string }> }) => {
-    const { user } = await requireEducator();
+    const { user } = await requireAdmin();
     const { id } = await context.params;
 
     const credentials = await resetStudentPassword(user, id, clientIp(request));

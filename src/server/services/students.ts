@@ -32,6 +32,31 @@ export interface CreateStudentInput {
   /** Optional: a school's own student number. Generated when omitted. */
   loginId?: string | null;
   ip: string;
+  /**
+   * Off by default: a second student with exactly the same name as an existing
+   * one is far more often the same person added twice than a genuine namesake.
+   * The administrator confirms the namesake case explicitly.
+   */
+  allowDuplicateName?: boolean;
+}
+
+/** Collapses runs of whitespace so "Aisha  Tan" and "Aisha Tan" are one name. */
+export const cleanStudentName = (raw: string): string => raw.trim().replace(/\s+/g, ' ');
+
+/** Existing students in the school with this name, ignoring case. */
+export async function findStudentsNamed(
+  schoolId: string,
+  name: string,
+): Promise<{ id: string; displayName: string; loginId: string | null }[]> {
+  return prisma.user.findMany({
+    where: {
+      schoolId,
+      role: 'student',
+      displayName: { equals: cleanStudentName(name), mode: 'insensitive' },
+    },
+    select: { id: true, displayName: true, loginId: true },
+    orderBy: { createdAt: 'asc' },
+  });
 }
 
 export async function createStudent({
@@ -40,9 +65,21 @@ export async function createStudent({
   displayName,
   loginId,
   ip,
+  allowDuplicateName = false,
 }: CreateStudentInput): Promise<StudentCredentials> {
-  const name = displayName.trim();
+  const name = cleanStudentName(displayName);
   if (!name) throw apiError('validation_failed', 'A student name is required.');
+
+  if (!allowDuplicateName) {
+    const namesakes = await findStudentsNamed(schoolId, name);
+    if (namesakes.length > 0) {
+      throw apiError(
+        'possible_duplicate',
+        `A student called ${namesakes[0]!.displayName} already exists. Add them to the room instead, or confirm this is a different person.`,
+        { existing_login_ids: namesakes.map((student) => student.loginId) },
+      );
+    }
+  }
 
   const defaultPassword = generateDefaultPassword();
   const passwordHash = await hashPassword(defaultPassword);

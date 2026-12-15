@@ -4,8 +4,10 @@ import { loadEducatorRoom } from '@/server/auth/current';
 import { listActivity } from '@/server/services/activity';
 import { heldByStudent, listRecentUses } from '@/server/services/card-actions';
 import { getDeckOdds } from '@/server/services/decks';
+import { roomLeaderboard } from '@/server/services/leaderboard';
 import PageHeader from '@/components/page-header';
 import ActivityFeed from '@/components/activity-feed';
+import LeaderboardPanel from '@/components/leaderboard';
 import RecentUses from '@/components/recent-uses';
 
 export const dynamic = 'force-dynamic';
@@ -26,11 +28,12 @@ export default async function RoomOverviewPage({
   const { roomId } = await params;
   const { room } = await loadEducatorRoom(roomId);
 
-  const [studentCount, odds, uses, activity] = await Promise.all([
+  const [studentCount, odds, uses, activity, board] = await Promise.all([
     prisma.enrollment.count({ where: { roomId, status: 'active' } }),
     getDeckOdds(room),
     listRecentUses(roomId, { limit: 25 }),
     listActivity({ roomId, limit: 12 }),
+    roomLeaderboard(roomId),
   ]);
 
   const outstanding = uses.filter((use) => !use.acknowledged).length;
@@ -86,19 +89,21 @@ export default async function RoomOverviewPage({
         ) : null}
 
         <div className="split">
+          <LeaderboardPanel board={board} />
           <RecentUses roomId={roomId} uses={uses} />
-          <ActivityFeed
-            moreHref={`/rooms/${roomId}/activity`}
-            rows={activity.rows.map((row) => ({
-              id: row.id,
-              type: row.type,
-              createdAt: row.createdAt.toISOString(),
-              actorName: row.actorName,
-              subjectName: row.subjectName,
-              payload: row.payload as Record<string, unknown>,
-            }))}
-          />
         </div>
+
+        <ActivityFeed
+          moreHref={`/rooms/${roomId}/activity`}
+          rows={activity.rows.map((row) => ({
+            id: row.id,
+            type: row.type,
+            createdAt: row.createdAt.toISOString(),
+            actorName: row.actorName,
+            subjectName: row.subjectName,
+            payload: row.payload as Record<string, unknown>,
+          }))}
+        />
       </div>
     </>
   );
