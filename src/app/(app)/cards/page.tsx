@@ -21,7 +21,7 @@ export default async function CardsPage() {
       <PageHeader
         eyebrow="Your school"
         title="Card catalog"
-        description="Cards belong to your school and can be used in any room's deck. Rename a card or change its art here."
+        description="Cards belong to your school and can be used in any room's deck. Press Edit on a card to change its name, art, rarity or what it does, or to delete it."
       />
       <CardCatalog cards={cards} />
     </>

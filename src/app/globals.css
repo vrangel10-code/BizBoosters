@@ -2088,3 +2088,80 @@ a.lootbox:active {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.82rem;
 }
+
+/* ─── Card catalog ────────────────────────────────────────────────────────── */
+
+.catalog-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.catalog-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.75rem;
+  background: var(--bg-soft);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r);
+}
+.catalog-card .bb-card {
+  margin-bottom: 0.25rem;
+}
+.catalog-card > button {
+  width: 100%;
+  margin-top: auto;
+}
+
+/* Art on the left, fields on the right — the same shape as the edit dialog,
+   so adding a card and editing one look like the same task. */
+.card-form {
+  display: grid;
+  grid-template-columns: 9rem 1fr;
+  gap: 1.5rem;
+}
+.card-form-art {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.card-form-fields > :last-child {
+  margin-bottom: 0;
+}
+
+.modal-wide {
+  width: min(42rem, calc(100vw - 2rem));
+}
+.modal-wide .modal-body {
+  grid-template-columns: 9rem 1fr;
+}
+.modal-danger {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.5rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid rgba(248, 113, 113, 0.3);
+  border-radius: var(--r-sm);
+}
+.modal-danger p {
+  margin: 0.15rem 0 0;
+}
+
+@media (max-width: 560px) {
+  .card-form,
+  .modal-wide .modal-body {
+    grid-template-columns: 1fr;
+  }
+  .card-form-art {
+    max-width: 9rem;
+  }
+  .modal-danger {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

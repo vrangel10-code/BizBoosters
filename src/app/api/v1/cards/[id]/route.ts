@@ -1,6 +1,6 @@
 import { updateCardSchema } from '@/lib/validation';
 import { requireAdmin } from '@/server/auth/guard';
-import { updateCard } from '@/server/services/cards';
+import { deleteCard, updateCard } from '@/server/services/cards';
 import { cardImageUrl } from '@/server/services/card-images';
 import { handle, json, parseBody } from '@/server/http';
 
@@ -19,6 +19,7 @@ export const PATCH = handle(
       rarity: body.rarity,
       effectText: body.effect_text,
       description: body.description,
+      confirmRarityChange: body.confirm_rarity_change ?? false,
     });
 
     return json({
@@ -29,6 +30,24 @@ export const PATCH = handle(
         effect_text: card.effectText,
         image_url: cardImageUrl(card.imageKey),
       },
+    });
+  },
+);
+
+/**
+ * Deletes a card nobody has ever drawn; retires one that has history. The
+ * response says which happened — see deleteCard.
+ */
+export const DELETE = handle(
+  async (_request: Request, context: { params: Promise<{ id: string }> }) => {
+    const { user } = await requireAdmin();
+    const { id } = await context.params;
+
+    const result = await deleteCard(user, id);
+    return json({
+      outcome: result.outcome,
+      rooms_affected: result.roomsAffected,
+      held_copies: result.heldCopies,
     });
   },
 );

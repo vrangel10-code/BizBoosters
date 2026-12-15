@@ -27,7 +27,10 @@ export type AuditAction =
   | 'student.sessions_revoked'
   | 'room.deleted'
   | 'room.cloned'
-  | 'data.exported';
+  | 'data.exported'
+  | 'card.rarity_changed'
+  | 'card.deleted'
+  | 'card.retired';
 
 export interface AuditEntry {
   action: AuditAction;

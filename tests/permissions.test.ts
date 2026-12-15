@@ -114,7 +114,7 @@ describe('a lecturer', () => {
     expect((await cards.GET(request('GET'))).status).toBe(200);
   });
 
-  it('cannot add, rename or archive catalog cards', async () => {
+  it('cannot add, edit, archive or delete catalog cards', async () => {
     await signInAs('admin@school.edu');
     const created = await read(await cards.POST(request('POST', { name: 'Snack Rush', rarity: 'C' })));
     expect(created.status).toBe(201);
@@ -130,6 +130,9 @@ describe('a lecturer', () => {
     ).toBe(403);
     expect(
       (await read(await cardArchive.POST(request('POST'), params({ id: cardId })))).status,
+    ).toBe(403);
+    expect(
+      (await read(await card.DELETE(request('DELETE'), params({ id: cardId })))).status,
     ).toBe(403);
 
     expect(await prisma.card.count()).toBe(1);

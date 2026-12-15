@@ -97,6 +97,7 @@ export const updateCardSchema = z.object({
   rarity: rarityEnum.optional(),
   effect_text: z.string().trim().max(500).nullable().optional(),
   description: z.string().trim().max(1000).nullable().optional(),
+  confirm_rarity_change: z.boolean().optional(),
 });
 
 export const setDeckSchema = z.object({

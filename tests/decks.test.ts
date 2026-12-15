@@ -104,16 +104,38 @@ describe('card catalog', () => {
 
     await setDeck(educator, room, [{ card_id: created.id, copies_total: 10 }]);
 
-    // ...but not once it is dropping, which would move copies between rarity
-    // buckets and shift everyone's odds mid-term.
+    // ...but once it is dropping, a change shifts everyone's odds, so it has to
+    // be asked for explicitly rather than happen by accident.
     await expectApiError(
       updateCard({ actor: educator, cardId: created.id, rarity: 'L' }),
       'rarity_locked',
     );
-    // Renaming stays allowed.
+    // Renaming stays allowed without any confirmation.
     await expect(
       updateCard({ actor: educator, cardId: created.id, name: 'Cashflow Surge' }),
     ).resolves.toBeTruthy();
+  });
+
+  it('changes the rarity of a card in a deck once confirmed, and audits it', async () => {
+    const created = await card('Cashflow Boost', 'C');
+    await setDeck(educator, room, [{ card_id: created.id, copies_total: 10 }]);
+
+    const updated = await updateCard({
+      actor: educator,
+      cardId: created.id,
+      rarity: 'L',
+      confirmRarityChange: true,
+    });
+
+    expect(updated.rarity).toBe('L');
+    // The copies move bucket with the card; none are created or lost.
+    const odds = await getDeckOdds(room);
+    expect(odds.rarities.find((r) => r.code === 'L')?.in_deck).toBe(10);
+    expect(odds.total).toBe(10);
+    await expectConservation();
+
+    const audit = await prisma.auditLog.findFirst({ where: { action: 'card.rarity_changed' } });
+    expect(audit?.payload).toMatchObject({ from: 'C', to: 'L', rooms_using: 1 });
   });
 
   it('hides archived cards from the catalog but leaves decks alone', async () => {
