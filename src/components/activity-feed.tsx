@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { describeActivity, sentenceCase } from '@/lib/activity-text';
+import { formatDateTime } from '@/lib/dates';
 
 const num = (value: unknown): number | null => (typeof value === 'number' ? value : null);
 const str = (value: unknown): string | null => (typeof value === 'string' ? value : null);
@@ -78,10 +79,7 @@ export default function ActivityFeed({
             return (
               <li key={row.id}>
                 <span className="feed-when">
-                  {new Date(row.createdAt).toLocaleString(undefined, {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                  })}
+                  {formatDateTime(row.createdAt)}
                 </span>
                 <span>
                   {count > 1 && row.type === 'tokens.awarded'

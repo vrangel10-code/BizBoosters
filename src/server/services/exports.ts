@@ -1,5 +1,6 @@
 import { prisma } from '../db';
 import { listActivity } from './activity';
+import { formatSpreadsheetDateTime } from '@/lib/dates';
 
 /**
  * RFC 4180 quoting. Excel is the destination for most of these, and a student
@@ -71,11 +72,11 @@ export async function exportActivityCsv(filter: ActivityExportFilter): Promise<s
   const { rows } = await listActivity({ ...filter, limit: 5000 });
 
   return toCsv(
-    ['When (UTC)', 'Type', 'Student', 'Description', 'By', 'Note'],
+    ['When (Malaysia time)', 'Type', 'Student', 'Description', 'By', 'Note'],
     rows.map((row) => {
       const payload = (row.payload ?? {}) as Record<string, unknown>;
       return [
-        row.createdAt.toISOString(),
+        formatSpreadsheetDateTime(row.createdAt),
         row.type,
         row.subjectName ?? '',
         describeEvent(row.type, payload),
@@ -126,7 +127,9 @@ export async function exportRosterCsv(roomId: string): Promise<string> {
       earnedBy.get(enrollment.id) ?? 0,
       heldBy.get(enrollment.id) ?? 0,
       usedBy.get(enrollment.id) ?? 0,
-      enrollment.student.lastLoginAt?.toISOString() ?? '',
+      enrollment.student.lastLoginAt
+        ? formatSpreadsheetDateTime(enrollment.student.lastLoginAt)
+        : '',
     ]),
   );
 }

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { api } from '@/components/api';
 import { useLiveUpdates } from '@/components/live-updates';
 import { BellIcon } from '@/components/icons';
+import { formatTime } from '@/lib/dates';
 
 interface NotificationRow {
   id: string;
@@ -149,10 +150,7 @@ export default function NotificationBell({
                 <li key={row.id} className={row.read_at ? '' : 'unread'}>
                   <span>{describe(row)}</span>
                   <time dateTime={row.created_at}>
-                    {new Date(row.created_at).toLocaleTimeString(undefined, {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
+                    {formatTime(row.created_at)}
                   </time>
                 </li>
               ))}

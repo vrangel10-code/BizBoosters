@@ -6,6 +6,7 @@ import { loadStudentRoom } from '@/server/auth/current';
 import { listActivity } from '@/server/services/activity';
 import { roomLeaderboard } from '@/server/services/leaderboard';
 import { listTokenTransactions } from '@/server/services/tokens';
+import { formatDate } from '@/lib/dates';
 
 export const dynamic = 'force-dynamic';
 
@@ -75,7 +76,7 @@ export default async function StudentRoomPage({
                   {ledger.map((entry) => (
                     <tr key={entry.id}>
                       <td className="nowrap muted">
-                        {entry.createdAt.toLocaleDateString(undefined, { dateStyle: 'medium' })}
+                        {formatDate(entry.createdAt)}
                       </td>
                       <td>
                         {entry.note ?? describeTokenReason(entry.reason, entry.cardName)}
@@ -102,7 +103,7 @@ export default async function StudentRoomPage({
                 {activity.rows.map((row) => (
                   <li key={row.id}>
                     <span className="feed-when">
-                      {row.createdAt.toLocaleDateString(undefined, { dateStyle: 'medium' })}
+                      {formatDate(row.createdAt)}
                     </span>
                     <span>{sentenceCase(describeActivity(row))}</span>
                   </li>

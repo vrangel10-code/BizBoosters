@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/components/api';
+import { formatDateTime } from '@/lib/dates';
 
 interface RecentUse {
   item_id: string;
@@ -82,10 +83,7 @@ export default function RecentUses({ roomId, uses }: { roomId: string; uses: Rec
                   {use.note ? <span className="cell-note">{use.note}</span> : null}
                 </td>
                 <td className="nowrap muted">
-                  {new Date(use.used_at).toLocaleString(undefined, {
-                    dateStyle: 'short',
-                    timeStyle: 'short',
-                  })}
+                  {formatDateTime(use.used_at, 'short')}
                 </td>
                 <td style={{ textAlign: 'right' }}>
                   {use.acknowledged ? (

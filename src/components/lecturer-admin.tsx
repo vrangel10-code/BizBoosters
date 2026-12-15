@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, ApiRequestError } from '@/components/api';
+import { formatDate } from '@/lib/dates';
 
 interface StaffRow {
   id: string;
@@ -20,8 +21,6 @@ interface InvitationRow {
   expiresAt: string;
 }
 
-const formatDate = (iso: string) =>
-  new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' });
 
 /**
  * Invite, re-invite, cancel and deactivate.

@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { describeActivity } from '@/lib/activity-text';
+import { formatDateTime } from '@/lib/dates';
 
 interface Row {
   id: string;
@@ -168,10 +169,7 @@ export default function ActivityLog({
                 <tr key={row.id}>
                   <td className="nowrap">
                     <time dateTime={row.createdAt}>
-                      {new Date(row.createdAt).toLocaleString(undefined, {
-                        dateStyle: 'short',
-                        timeStyle: 'short',
-                      })}
+                      {formatDateTime(row.createdAt, 'short')}
                     </time>
                   </td>
                   <td>
