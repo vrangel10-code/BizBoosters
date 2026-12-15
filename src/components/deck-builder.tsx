@@ -27,11 +27,14 @@ export default function DeckBuilder({
   roomName,
   catalog,
   deck,
+  canEditCatalog,
 }: {
   roomId: string;
   roomName: string;
   catalog: CatalogCard[];
   deck: DeckEntryView[];
+  /** Only the administrator manages the catalogue; lecturers choose from it. */
+  canEditCatalog: boolean;
 }) {
   const router = useRouter();
 
@@ -141,8 +144,15 @@ export default function DeckBuilder({
     return (
       <div className="panel">
         <h2 className="panel-title">Build the deck</h2>
-        <p className="hint" style={{ margin: 0 }}>
-          Your school has no cards yet. Add some in the <a href="/cards">card catalog</a> first.
+        <p className="muted">
+          {canEditCatalog ? (
+            <>
+              Your school has no cards yet. Add some in the <a href="/cards">card catalog</a>{' '}
+              first.
+            </>
+          ) : (
+            'Your school has no cards yet. Ask your administrator to add some to the card catalog.'
+          )}
         </p>
       </div>
     );

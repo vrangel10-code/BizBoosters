@@ -46,5 +46,16 @@ export const setMailer = (next: Mailer): void => {
   mailer = next;
 };
 
+/**
+ * Whether outgoing mail actually reaches anyone.
+ *
+ * Only the console transport exists, so an invitation "email" lands in the
+ * server log. While that is true, the invite link is handed back to the
+ * administrator who asked for it, on screen, once — a better place than a log
+ * that anyone with hosting access can read. Wire up a real transport and make
+ * this return true, and the link stops appearing in API responses.
+ */
+export const sendsRealEmail = (): boolean => false;
+
 export const appUrl = (): string =>
   (process.env.APP_URL ?? 'http://localhost:3000').replace(/\/+$/, '');

@@ -1,4 +1,4 @@
-import { requireEducator } from '@/server/auth/guard';
+import { requireAdmin } from '@/server/auth/guard';
 import { setCardImage } from '@/server/services/cards';
 import { cardImageUrl } from '@/server/services/card-images';
 import { apiError } from '@/server/errors';
@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic';
  */
 export const POST = handle(
   async (request: Request, context: { params: Promise<{ id: string }> }) => {
-    const { user } = await requireEducator();
+    const { user } = await requireAdmin();
     const { id } = await context.params;
 
     const form = await request.formData().catch(() => null);

@@ -75,6 +75,7 @@ function roomNav(role: 'student' | 'educator', roomId: string): NavItem[] {
  */
 export default function AppShell({
   role,
+  isAdmin,
   userName,
   userDetail,
   rooms,
@@ -83,6 +84,8 @@ export default function AppShell({
   children,
 }: {
   role: 'student' | 'educator';
+  /** Card catalogue and lecturer management are the administrator's only. */
+  isAdmin: boolean;
   userName: string;
   userDetail: string;
   rooms: ShellRoom[];
@@ -121,8 +124,13 @@ export default function AppShell({
     role === 'student'
       ? [{ href: '/home', label: 'My rooms', Icon: HomeIcon }]
       : [
-          { href: '/dashboard', label: 'All rooms', Icon: HomeIcon },
-          { href: '/cards', label: 'Card catalog', Icon: CatalogIcon },
+          { href: '/dashboard', label: isAdmin ? 'All rooms' : 'My rooms', Icon: HomeIcon },
+          ...(isAdmin
+            ? [
+                { href: '/cards', label: 'Card catalog', Icon: CatalogIcon },
+                { href: '/admin/lecturers', label: 'Lecturers', Icon: UsersIcon },
+              ]
+            : []),
         ];
 
   const activeRoomId = pathname.match(/^\/rooms\/([^/]+)/)?.[1] ?? null;

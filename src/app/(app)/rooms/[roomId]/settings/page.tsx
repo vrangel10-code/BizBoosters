@@ -1,4 +1,5 @@
 import { loadEducatorRoom } from '@/server/auth/current';
+import { isAdminRole } from '@/lib/ui-prefs';
 import PageHeader from '@/components/page-header';
 import RoomSettings from '@/components/room-settings';
 
@@ -10,7 +11,7 @@ export default async function RoomSettingsPage({
   params: Promise<{ roomId: string }>;
 }) {
   const { roomId } = await params;
-  const { room } = await loadEducatorRoom(roomId);
+  const { room, session } = await loadEducatorRoom(roomId);
 
   return (
     <>
@@ -20,6 +21,7 @@ export default async function RoomSettingsPage({
         description="The room's economy, and how to end it at the end of term."
       />
       <RoomSettings
+        canDelete={isAdminRole(session.user.role)}
         room={{
           id: room.id,
           name: room.name,

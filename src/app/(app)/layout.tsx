@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import AppShell from '@/components/app-shell';
-import { SIDEBAR_COOKIE } from '@/lib/ui-prefs';
+import { SIDEBAR_COOKIE, isAdminRole } from '@/lib/ui-prefs';
 import { myRooms, requireSignedIn } from '@/server/auth/current';
 import { unreadCount } from '@/server/services/notifications';
 
@@ -27,13 +27,14 @@ export default async function SignedInLayout({ children }: { children: React.Rea
   return (
     <AppShell
       role={isStudent ? 'student' : 'educator'}
+      isAdmin={isAdminRole(session.user.role)}
       userName={session.user.displayName}
       userDetail={
         isStudent
           ? (session.user.loginId ?? 'Student')
-          : session.user.role === 'educator'
-            ? 'Educator'
-            : 'Administrator'
+          : isAdminRole(session.user.role)
+            ? 'Administrator'
+            : 'Lecturer'
       }
       rooms={rooms}
       unread={unread}

@@ -1,5 +1,5 @@
 import { updateCardSchema } from '@/lib/validation';
-import { requireEducator } from '@/server/auth/guard';
+import { requireAdmin } from '@/server/auth/guard';
 import { updateCard } from '@/server/services/cards';
 import { cardImageUrl } from '@/server/services/card-images';
 import { handle, json, parseBody } from '@/server/http';
@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 export const PATCH = handle(
   async (request: Request, context: { params: Promise<{ id: string }> }) => {
-    const { user } = await requireEducator();
+    const { user } = await requireAdmin();
     const { id } = await context.params;
     const body = await parseBody(request, updateCardSchema);
 

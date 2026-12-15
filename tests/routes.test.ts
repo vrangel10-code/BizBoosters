@@ -326,7 +326,7 @@ describe('role authorization', () => {
     expect(data[0]).toMatchObject({ email: 'new@school.edu', status: 'pending' });
   });
 
-  it('never returns the invitation token in the API response', async () => {
+  it('keeps the link out of every field except invite_url', async () => {
     await seedUser({
       schoolId: school.id,
       role: 'school_admin',
@@ -338,7 +338,11 @@ describe('role authorization', () => {
     const created = await read(
       await createInvitationRoute(post('/admin/invitations', { email: 'new@school.edu' })),
     );
-    expect(JSON.stringify(created.body)).not.toMatch(/token/i);
+    // The link is returned only because no email transport exists (see
+    // sendsRealEmail); it must not leak anywhere else in the response.
+    const { invite_url: url, ...rest } = created.body as { invite_url: string };
+    expect(url).toMatch(/\/invite\//);
+    expect(JSON.stringify(rest)).not.toMatch(/invite\//);
   });
 });
 

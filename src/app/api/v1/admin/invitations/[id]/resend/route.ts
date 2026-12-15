@@ -1,6 +1,7 @@
 import { requireAdmin } from '@/server/auth/guard';
 import { resendInvitation } from '@/server/services/invitations';
 import { clientIp, handle, json } from '@/server/http';
+import { appUrl, sendsRealEmail } from '@/server/mailer';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,7 +10,11 @@ export const POST = handle(
     const { user } = await requireAdmin();
     const { id } = await context.params;
 
-    await resendInvitation(user, id, clientIp(request));
-    return json({ ok: true });
+    // Resending rotates the token, so the old link stops working.
+    const { token } = await resendInvitation(user, id, clientIp(request));
+    return json({
+      ok: true,
+      ...(sendsRealEmail() ? {} : { invite_url: `${appUrl()}/invite/${token}` }),
+    });
   },
 );

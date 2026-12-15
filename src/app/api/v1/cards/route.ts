@@ -1,5 +1,5 @@
 import { createCardSchema } from '@/lib/validation';
-import { requireEducator, requireSchoolScope } from '@/server/auth/guard';
+import { requireAdmin, requireEducator, requireSchoolScope } from '@/server/auth/guard';
 import { createCard, listCards } from '@/server/services/cards';
 import { cardImageUrl } from '@/server/services/card-images';
 import { created, handle, json, parseBody } from '@/server/http';
@@ -15,8 +15,13 @@ export const GET = handle(async (request: Request) => {
   return json({ data: await listCards(schoolId, { includeArchived }) });
 });
 
+/**
+ * Adding to the catalogue is the administrator's job. Lecturers can still read
+ * it (GET above) because they choose from it when building their room's deck —
+ * they just cannot change what it contains.
+ */
 export const POST = handle(async (request: Request) => {
-  const { user } = await requireEducator();
+  const { user } = await requireAdmin();
   const schoolId = requireSchoolScope(user);
   const body = await parseBody(request, createCardSchema);
 

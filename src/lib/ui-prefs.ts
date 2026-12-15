@@ -8,3 +8,12 @@
  * had been collapsed on every reload.
  */
 export const SIDEBAR_COOKIE = 'bb_sidebar';
+
+/**
+ * The administrator account: curates the card catalogue, invites lecturers and
+ * may delete rooms. A lecturer (role `educator`) runs their own rooms and
+ * students and nothing school-wide. The server enforces this on every route;
+ * the interface only uses it to avoid offering buttons that would be refused.
+ */
+export const isAdminRole = (role: string): boolean =>
+  role === 'school_admin' || role === 'super_admin';

@@ -2068,3 +2068,23 @@ a.lootbox:active {
   height: 16rem;
   border-radius: var(--r);
 }
+
+/* ─── Invite link ─────────────────────────────────────────────────────────── */
+
+.invite-link {
+  margin-top: 1rem;
+  padding: 1rem;
+  background: rgba(52, 211, 153, 0.07);
+  border: 1px solid rgba(52, 211, 153, 0.4);
+  border-radius: var(--r-sm);
+}
+.invite-link p {
+  margin: 0 0 0.75rem;
+}
+.invite-link p:last-child {
+  margin: 0.75rem 0 0;
+}
+.invite-link input {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+}

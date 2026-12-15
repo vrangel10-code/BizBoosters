@@ -28,7 +28,18 @@ export interface RoomSettingsView {
  * without it the second save silently overwrites the first — the server rejects
  * a stale version instead, and the page reloads with what is actually stored.
  */
-export default function RoomSettings({ room }: { room: RoomSettingsView }) {
+export default function RoomSettings({
+  room,
+  canDelete,
+}: {
+  room: RoomSettingsView;
+  /**
+   * Deleting destroys a term of student work, so the server allows it to the
+   * administrator only. A lecturer can archive; the button is not offered to
+   * them rather than offered and refused.
+   */
+  canDelete: boolean;
+}) {
   const router = useRouter();
   const [name, setName] = useState(room.name);
   const [drawCost, setDrawCost] = useState(String(room.draw_cost_tokens));
@@ -200,8 +211,10 @@ export default function RoomSettings({ room }: { room: RoomSettingsView }) {
       <section className="panel danger-zone">
         <h2 className="panel-title">Ending this room</h2>
         <p className="muted">
-          Archiving stops play but keeps everything readable. Deleting removes the room and its
-          history for good — archive first, and only delete when you are certain.
+          Archiving stops play but keeps everything readable.
+          {canDelete
+            ? ' Deleting removes the room and its history for good — archive first, and only delete when you are certain.'
+            : ''}
         </p>
         <div className="actions">
           {room.status === 'archived' ? (
@@ -211,10 +224,17 @@ export default function RoomSettings({ room }: { room: RoomSettingsView }) {
               Archive room
             </button>
           )}
-          <button className="danger" disabled={busy} onClick={destroy}>
-            Delete room
-          </button>
+          {canDelete ? (
+            <button className="danger" disabled={busy} onClick={destroy}>
+              Delete room
+            </button>
+          ) : null}
         </div>
+        {canDelete ? null : (
+          <p className="muted small" style={{ marginTop: '0.75rem' }}>
+            Only your administrator can delete a room permanently.
+          </p>
+        )}
       </section>
     </div>
   );

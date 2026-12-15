@@ -46,7 +46,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   }
 
   const { invitation } = result;
-  const roleLabel = invitation.role === 'school_admin' ? 'an administrator' : 'an educator';
+  const roleLabel = invitation.role === 'school_admin' ? 'an administrator' : 'a lecturer';
 
   return (
     <main id="main" className="shell auth">

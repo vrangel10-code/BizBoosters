@@ -3,6 +3,7 @@ import { requireAdmin, requireSchoolScope } from '@/server/auth/guard';
 import { createInvitation } from '@/server/services/invitations';
 import { prisma } from '@/server/db';
 import { clientIp, created, handle, json, parseBody } from '@/server/http';
+import { appUrl, sendsRealEmail } from '@/server/mailer';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,7 +49,7 @@ export const POST = handle(async (request: Request) => {
   const schoolId = requireSchoolScope(user);
   const body = await parseBody(request, createInvitationSchema);
 
-  const { invitation } = await createInvitation({
+  const { invitation, token } = await createInvitation({
     actor: user,
     schoolId,
     email: body.email,
@@ -56,8 +57,9 @@ export const POST = handle(async (request: Request) => {
     ip: clientIp(request),
   });
 
-  // The token is emailed, never returned: an API response is a far easier place
-  // to leak it from than a mailbox.
+  // With real email the link goes only to the invitee's mailbox. Without it,
+  // the alternative is the server log, so it comes back to the administrator
+  // instead — see sendsRealEmail().
   return created({
     invitation: {
       id: invitation.id,
@@ -65,5 +67,6 @@ export const POST = handle(async (request: Request) => {
       role: invitation.role,
       expires_at: invitation.expiresAt.toISOString(),
     },
+    ...(sendsRealEmail() ? {} : { invite_url: `${appUrl()}/invite/${token}` }),
   });
 });

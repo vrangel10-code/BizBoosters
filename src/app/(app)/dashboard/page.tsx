@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { educatorRooms, requireSignedIn } from '@/server/auth/current';
 import CreateRoomForm from '@/components/create-room-form';
+import { isAdminRole } from '@/lib/ui-prefs';
 import PageHeader from '@/components/page-header';
 
 export const dynamic = 'force-dynamic';
@@ -16,8 +17,8 @@ export default async function DashboardPage() {
   return (
     <>
       <PageHeader
-        eyebrow={`Welcome back, ${firstName}`}
-        title="Your rooms"
+        eyebrow={`Hello, ${firstName}`}
+        title={isAdminRole(session.user.role) ? 'All rooms' : 'Your rooms'}
         description={
           rooms.length === 0
             ? 'Create your first room, then add students and build its deck.'

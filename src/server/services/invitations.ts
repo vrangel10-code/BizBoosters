@@ -212,6 +212,10 @@ export async function acceptInvitation({
         email: invitation.email,
         passwordHash,
         mustChangePassword: false,
+        // Accepting signs them straight in, so this is their first sign-in.
+        // Without it the administrator's staff list says "Never" for someone
+        // who is already using the app.
+        lastLoginAt: new Date(),
       },
     });
 
