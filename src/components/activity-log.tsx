@@ -81,7 +81,7 @@ export default function ActivityLog({
   const active = Object.values(filters).some(Boolean);
 
   return (
-    <>
+    <div className="stack">
       <div className="panel filter-bar">
         <div>
           <label htmlFor="f-student">Student</label>
@@ -146,7 +146,7 @@ export default function ActivityLog({
         </div>
       </div>
 
-      <div className="panel" style={{ marginTop: '1.5rem' }}>
+      <div className="panel">
         {collapsed.length === 0 ? (
           <p className="hint" style={{ margin: 0 }}>
             {active
@@ -184,6 +184,6 @@ export default function ActivityLog({
           </table>
         )}
       </div>
-    </>
+    </div>
   );
 }

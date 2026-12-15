@@ -1,10 +1,7 @@
-import { notFound, redirect } from 'next/navigation';
-import Link from 'next/link';
-import { readSessionCookie, resolveSession } from '@/server/auth/session';
-import { requireRoomEducator } from '@/server/auth/room-guard';
+import { loadEducatorRoom } from '@/server/auth/current';
 import { listActivity } from '@/server/services/activity';
 import { listRoster } from '@/server/services/roster';
-import { ApiError } from '@/server/errors';
+import PageHeader from '@/components/page-header';
 import ActivityLog from '@/components/activity-log';
 
 export const dynamic = 'force-dynamic';
@@ -25,18 +22,7 @@ export default async function ActivityPage({
 }) {
   const { roomId } = await params;
   const filters = await searchParams;
-  const session = await resolveSession(await readSessionCookie());
-
-  if (!session) redirect('/login');
-  if (session.user.mustChangePassword) redirect('/change-password');
-  if (session.user.role === 'student') redirect(`/rooms/${roomId}/history`);
-
-  const context = await requireRoomEducator(session.user, roomId, { allowArchived: true }).catch(
-    (error: unknown) => {
-      if (error instanceof ApiError && error.code === 'not_found') notFound();
-      throw error;
-    },
-  );
+  const { room } = await loadEducatorRoom(roomId);
 
   const [{ rows }, roster] = await Promise.all([
     listActivity({
@@ -51,17 +37,12 @@ export default async function ActivityPage({
   ]);
 
   return (
-    <main className="shell wide">
-      <div className="page-head">
-        <div>
-          <h1>{context.room.name} — activity</h1>
-          <p className="lede">Everything that has happened in this room.</p>
-        </div>
-        <nav className="page-nav">
-          <Link href={`/rooms/${roomId}`}>← Room</Link>
-        </nav>
-      </div>
-
+    <>
+      <PageHeader
+        eyebrow={room.name}
+        title="Activity log"
+        description="Everything that has happened in this room. Filter by student, kind or date."
+      />
       <ActivityLog
         roomId={roomId}
         rows={rows.map((row) => ({
@@ -78,6 +59,6 @@ export default async function ActivityPage({
         }))}
         filters={filters}
       />
-    </main>
+    </>
   );
 }

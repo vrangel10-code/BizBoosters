@@ -1,4 +1,5 @@
-import { describeActivity } from '@/lib/activity-text';
+import Link from 'next/link';
+import { describeActivity, sentenceCase } from '@/lib/activity-text';
 
 const num = (value: unknown): number | null => (typeof value === 'number' ? value : null);
 const str = (value: unknown): string | null => (typeof value === 'string' ? value : null);
@@ -15,8 +16,11 @@ interface ActivityRow {
 
 /** One sentence per event: who it was about, then what happened. */
 function describe(row: ActivityRow): string {
-  const who = row.subjectName ?? 'a student';
-  return `${who} ${describeActivity(row)}`;
+  // Room-wide events ("deck ran low") have no student. Prefixing them with a
+  // placeholder produced "a student deck ran low".
+  return row.subjectName
+    ? `${row.subjectName} ${describeActivity(row)}`
+    : sentenceCase(describeActivity(row));
 }
 
 /**
@@ -44,16 +48,28 @@ function collapse(rows: ActivityRow[]): { row: ActivityRow; count: number }[] {
   return out;
 }
 
-export default function ActivityFeed({ rows }: { rows: ActivityRow[] }) {
+export default function ActivityFeed({
+  rows,
+  moreHref,
+}: {
+  rows: ActivityRow[];
+  /** Where the full, filterable log lives — shown as a link under the feed. */
+  moreHref?: string;
+}) {
   const collapsed = collapse(rows);
 
   return (
-    <div className="panel">
-      <h2 className="panel-title">Room activity</h2>
+    <section className="panel">
+      <div className="panel-head">
+        <h2 className="panel-title">Recent activity</h2>
+        {moreHref ? (
+          <Link href={moreHref} className="panel-link">
+            Full log
+          </Link>
+        ) : null}
+      </div>
       {collapsed.length === 0 ? (
-        <p className="hint" style={{ margin: 0 }}>
-          Nothing has happened in this room yet.
-        </p>
+        <p className="muted">Nothing has happened in this room yet.</p>
       ) : (
         <ul className="feed">
           {collapsed.map(({ row, count }) => {
@@ -77,6 +93,6 @@ export default function ActivityFeed({ rows }: { rows: ActivityRow[] }) {
           })}
         </ul>
       )}
-    </div>
+    </section>
   );
 }

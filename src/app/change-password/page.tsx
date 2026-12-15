@@ -44,7 +44,7 @@ export default function ChangePasswordPage() {
   }
 
   return (
-    <main className="shell">
+    <main id="main" className="shell auth">
       <h1>Choose your own password</h1>
       <p className="lede">
         You are signed in with the password your teacher gave you. Choose your own to carry on —

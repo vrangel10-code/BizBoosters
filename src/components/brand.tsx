@@ -18,11 +18,11 @@ export default function Brand({
   size = 'md',
   showName = true,
 }: {
-  size?: 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg';
   showName?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
-  const pixels = size === 'lg' ? 96 : 56;
+  const pixels = size === 'lg' ? 96 : size === 'sm' ? 34 : 56;
 
   return (
     <div className={`brand brand-${size}`}>

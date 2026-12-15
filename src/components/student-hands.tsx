@@ -107,13 +107,7 @@ export default function StudentHands({
   const available = deck.filter((option) => option.in_deck > 0);
 
   return (
-    <div className="panel" style={{ marginTop: '1.5rem' }}>
-      <h2 className="panel-title">Who holds what</h2>
-      <p className="hint">
-        Every card currently in a student&apos;s hand. Taking one back returns the copy to the
-        deck; handing one over takes it out, so the room&apos;s totals never change.
-      </p>
-
+    <section className="panel">
       {error ? (
         <p className="alert error" role="alert">
           {error}
@@ -126,9 +120,7 @@ export default function StudentHands({
       ) : null}
 
       {hands.length === 0 ? (
-        <p className="hint" style={{ margin: 0 }}>
-          Nobody is in this room yet.
-        </p>
+        <p className="muted">Nobody is in this room yet.</p>
       ) : (
         <ul className="hand-list">
           {hands.map((student) => {
@@ -145,15 +137,15 @@ export default function StudentHands({
                     {student.held} card{student.held === 1 ? '' : 's'} · {student.token_balance}{' '}
                     tokens
                   </span>
-                  <span aria-hidden="true">{expanded ? '▾' : '▸'}</span>
+                  <span className={`hand-chevron${expanded ? ' is-open' : ''}`} aria-hidden="true">
+                    ›
+                  </span>
                 </button>
 
                 {expanded ? (
                   <div className="hand-body">
                     {student.stacks.length === 0 ? (
-                      <p className="hint" style={{ margin: '0 0 0.75rem' }}>
-                        Holding nothing right now.
-                      </p>
+                      <p className="muted">Holding nothing right now.</p>
                     ) : (
                       <table>
                         <thead>
@@ -168,7 +160,11 @@ export default function StudentHands({
                           {student.stacks.map((stack) => (
                             <tr key={stack.card_id}>
                               <td>{stack.card_name}</td>
-                              <td>{RARITY_LABEL[stack.rarity] ?? stack.rarity}</td>
+                              <td>
+                                <span className={`rarity-chip rarity-${stack.rarity}`}>
+                                  {RARITY_LABEL[stack.rarity] ?? stack.rarity}
+                                </span>
+                              </td>
                               <td>{stack.count}</td>
                               <td style={{ textAlign: 'right' }}>
                                 <button
@@ -213,6 +209,6 @@ export default function StudentHands({
           })}
         </ul>
       )}
-    </div>
+    </section>
   );
 }

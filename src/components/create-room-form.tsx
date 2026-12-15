@@ -27,24 +27,26 @@ export default function CreateRoomForm() {
   }
 
   return (
-    <form className="panel" onSubmit={onSubmit}>
-      <h2 className="panel-title">New room</h2>
+    <form className="room-card room-card-new" onSubmit={onSubmit}>
+      <span className="room-card-name">New room</span>
       {error ? (
         <p className="alert error" role="alert">
           {error}
         </p>
       ) : null}
 
-      <label htmlFor="room-name">Room name</label>
+      <label htmlFor="room-name" className="visually-hidden">
+        Room name
+      </label>
       <input
         id="room-name"
         required
-        placeholder="Enterprise 7B"
+        placeholder="Room name, e.g. Enterprise 7B"
         value={name}
         onChange={(event) => setName(event.target.value)}
       />
 
-      <button type="submit" disabled={busy}>
+      <button type="submit" disabled={busy || !name.trim()}>
         {busy ? 'Creating…' : 'Create room'}
       </button>
     </form>

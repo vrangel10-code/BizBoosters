@@ -120,9 +120,7 @@ export default function RoomSettings({ room }: { room: RoomSettingsView }) {
   };
 
   return (
-    <div className="panel" style={{ marginTop: '1.5rem' }}>
-      <h2 className="panel-title">Room settings</h2>
-
+    <div className="stack">
       {error ? (
         <p className="alert error" role="alert">
           {error}
@@ -134,85 +132,90 @@ export default function RoomSettings({ room }: { room: RoomSettingsView }) {
         </p>
       ) : null}
 
-      <label htmlFor="room-name">Room name</label>
-      <input id="room-name" value={name} onChange={(event) => setName(event.target.value)} />
+      <section className="panel">
+        <h2 className="panel-title">Room details</h2>
+        <label htmlFor="room-name">Room name</label>
+        <input id="room-name" value={name} onChange={(event) => setName(event.target.value)} />
 
-      <div className="settings-grid">
-        <div>
-          <label htmlFor="draw-cost">Tokens per draw</label>
-          <input
-            id="draw-cost"
-            inputMode="numeric"
-            value={drawCost}
-            onChange={(event) => setDrawCost(event.target.value)}
-          />
-          <p className="hint">What one lootbox costs.</p>
+        <div className="settings-grid">
+          <div>
+            <label htmlFor="draw-cost">Tokens per draw</label>
+            <input
+              id="draw-cost"
+              inputMode="numeric"
+              value={drawCost}
+              onChange={(event) => setDrawCost(event.target.value)}
+            />
+            <p className="hint">What one lootbox costs.</p>
+          </div>
+
+          <div>
+            <label htmlFor="trade-ratio">Cards per trade-up</label>
+            <input
+              id="trade-ratio"
+              inputMode="numeric"
+              value={tradeRatio}
+              onChange={(event) => setTradeRatio(event.target.value)}
+            />
+            <p className="hint">How many of one rarity buy one of the next.</p>
+          </div>
+
+          <div>
+            <label htmlFor="low-stock">Low-stock alert</label>
+            <input
+              id="low-stock"
+              inputMode="numeric"
+              value={lowStock}
+              onChange={(event) => setLowStock(event.target.value)}
+            />
+            <p className="hint">Tell me when the deck drops to this many cards.</p>
+          </div>
         </div>
 
-        <div>
-          <label htmlFor="trade-ratio">Cards per trade-up</label>
+        <label className="checkbox">
           <input
-            id="trade-ratio"
-            inputMode="numeric"
-            value={tradeRatio}
-            onChange={(event) => setTradeRatio(event.target.value)}
+            type="checkbox"
+            checked={tradesEnabled}
+            onChange={(event) => setTradesEnabled(event.target.checked)}
           />
-          <p className="hint">How many of one rarity buy one of the next.</p>
-        </div>
+          Let students trade cards up
+        </label>
 
-        <div>
-          <label htmlFor="low-stock">Low-stock alert</label>
+        <label className="checkbox">
           <input
-            id="low-stock"
-            inputMode="numeric"
-            value={lowStock}
-            onChange={(event) => setLowStock(event.target.value)}
+            type="checkbox"
+            checked={seeOdds}
+            onChange={(event) => setSeeOdds(event.target.checked)}
           />
-          <p className="hint">Tell me when the deck drops to this many cards.</p>
-        </div>
-      </div>
+          Show students the live odds
+        </label>
 
-      <label className="checkbox">
-        <input
-          type="checkbox"
-          checked={tradesEnabled}
-          onChange={(event) => setTradesEnabled(event.target.checked)}
-        />
-        Let students trade cards up
-      </label>
-
-      <label className="checkbox">
-        <input
-          type="checkbox"
-          checked={seeOdds}
-          onChange={(event) => setSeeOdds(event.target.checked)}
-        />
-        Show students the live odds
-      </label>
-
-      <button disabled={busy} onClick={save}>
-        {busy ? 'Saving…' : 'Save settings'}
-      </button>
-
-      <hr className="rule" />
-
-      <h3 className="panel-subtitle">Ending this room</h3>
-      <p className="hint">
-        Archiving stops play but keeps everything readable. Deleting removes the room and its
-        history for good — archive first, and only delete when you are certain.
-      </p>
-      <div className="card-actions">
-        {room.status === 'archived' ? (
-          <span className="tag">already archived</span>
-        ) : (
-          <button className="secondary" disabled={busy} onClick={archive}>
-            Archive room
+        <div className="actions">
+          <button disabled={busy} onClick={save}>
+            {busy ? 'Saving…' : 'Save settings'}
           </button>
-        )}
-        <button className="danger" disabled={busy} onClick={destroy}>
-          Delete room
-        </button>
-      </div>
+        </div>
+      </section>
+
+      <section className="panel danger-zone">
+        <h2 className="panel-title">Ending this room</h2>
+        <p className="muted">
+          Archiving stops play but keeps everything readable. Deleting removes the room and its
+          history for good — archive first, and only delete when you are certain.
+        </p>
+        <div className="actions">
+          {room.status === 'archived' ? (
+            <span className="tag">already archived</span>
+          ) : (
+            <button className="secondary" disabled={busy} onClick={archive}>
+              Archive room
+            </button>
+          )}
+          <button className="danger" disabled={busy} onClick={destroy}>
+            Delete room
+          </button>
+        </div>
+      </section>
     </div>
   );
 }

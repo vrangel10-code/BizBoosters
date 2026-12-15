@@ -20,11 +20,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body>
-        {/* Keyboard users otherwise tab through every nav link on each page. */}
+        {/* Keyboard users otherwise tab through the whole sidebar on each page.
+            Every page's <main> carries id="main". */}
         <a className="skip-link" href="#main">
           Skip to content
         </a>
-        <div id="main">{children}</div>
+        {children}
       </body>
     </html>
   );

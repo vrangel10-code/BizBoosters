@@ -149,7 +149,7 @@ export default function DeckBuilder({
   }
 
   return (
-    <>
+    <div className="stack">
       {error ? (
         <p className="alert error" role="alert">
           {error}
@@ -168,7 +168,7 @@ export default function DeckBuilder({
           right now follows from that minus whatever students are holding.
         </p>
 
-        <button className="secondary" style={{ width: 'auto' }} onClick={applyPrototypeCounts}>
+        <button className="secondary" onClick={applyPrototypeCounts}>
           Use the standard spread (10 / 5 / 2 / 1)
         </button>
 
@@ -209,7 +209,7 @@ export default function DeckBuilder({
           </section>
         ))}
 
-        <div style={{ marginTop: '1.5rem' }}>
+        <div>
           <p className="hint">{plannedTotal} copies in total.</p>
           <button disabled={busy} onClick={save}>
             {busy ? 'Saving…' : 'Save deck'}
@@ -217,7 +217,7 @@ export default function DeckBuilder({
         </div>
       </div>
 
-      <div className="panel danger-zone" style={{ marginTop: '1.5rem' }}>
+      <div className="panel danger-zone">
         <h2 className="panel-title">Reset the deck</h2>
         <p className="hint">
           Refills every card and <strong>clears every student&apos;s collection</strong>. This is
@@ -235,6 +235,6 @@ export default function DeckBuilder({
           Reset deck and clear all collections
         </button>
       </div>
-    </>
+    </div>
   );
 }

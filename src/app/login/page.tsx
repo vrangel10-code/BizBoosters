@@ -44,7 +44,7 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="shell">
+    <main id="main" className="shell auth">
       <div className="brand-header">
         <Brand size="lg" showName={false} />
         <h1>Sign in to BizBoosters</h1>

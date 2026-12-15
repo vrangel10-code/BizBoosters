@@ -91,7 +91,7 @@ export default function CardCatalog({ cards }: { cards: CatalogCard[] }) {
   };
 
   return (
-    <>
+    <div className="stack">
       {error ? (
         <p className="alert error" role="alert">
           {error}
@@ -140,7 +140,7 @@ export default function CardCatalog({ cards }: { cards: CatalogCard[] }) {
         </button>
       </form>
 
-      <div className="panel" style={{ marginTop: '1.5rem' }}>
+      <div className="panel">
         <h2 className="panel-title">Cards ({cards.length})</h2>
         {cards.length === 0 ? (
           <p className="hint" style={{ margin: 0 }}>
@@ -196,6 +196,6 @@ export default function CardCatalog({ cards }: { cards: CatalogCard[] }) {
           </ul>
         )}
       </div>
-    </>
+    </div>
   );
 }

@@ -44,10 +44,13 @@ export default function RecentUses({ roomId, uses }: { roomId: string; uses: Rec
   const shown = hideDone ? outstanding : uses;
 
   return (
-    <div className="panel" style={{ marginTop: '1.5rem' }}>
-      <div className="page-head" style={{ marginBottom: '1rem' }}>
-        <h2 className="panel-title" style={{ margin: 0 }}>
-          Cards used{outstanding.length > 0 ? ` — ${outstanding.length} to honour` : ''}
+    <section className="panel">
+      <div className="panel-head">
+        <h2 className="panel-title">
+          Cards used
+          {outstanding.length > 0 ? (
+            <span className="count-pill">{outstanding.length} to honour</span>
+          ) : null}
         </h2>
         {uses.length > outstanding.length ? (
           <button className="link" onClick={() => setHideDone(!hideDone)}>
@@ -57,7 +60,7 @@ export default function RecentUses({ roomId, uses }: { roomId: string; uses: Rec
       </div>
 
       {shown.length === 0 ? (
-        <p className="hint" style={{ margin: 0 }}>
+        <p className="muted">
           {uses.length === 0 ? 'No cards have been used yet.' : 'All caught up.'}
         </p>
       ) : (
@@ -76,9 +79,9 @@ export default function RecentUses({ roomId, uses }: { roomId: string; uses: Rec
                 <td>{use.student_name}</td>
                 <td>
                   {use.card_name}
-                  {use.note ? <span className="hint"> — {use.note}</span> : null}
+                  {use.note ? <span className="cell-note">{use.note}</span> : null}
                 </td>
-                <td>
+                <td className="nowrap muted">
                   {new Date(use.used_at).toLocaleString(undefined, {
                     dateStyle: 'short',
                     timeStyle: 'short',
@@ -102,6 +105,6 @@ export default function RecentUses({ roomId, uses }: { roomId: string; uses: Rec
           </tbody>
         </table>
       )}
-    </div>
+    </section>
   );
 }

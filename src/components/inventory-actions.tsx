@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, ApiRequestError } from '@/components/api';
+import UseCardDialog from '@/components/use-card-dialog';
 
 export interface InventoryStackView {
   card_id: string;
@@ -39,6 +40,8 @@ export default function InventoryActions({
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  /** The card awaiting confirmation. Nothing is spent until Confirm is pressed. */
+  const [pending, setPending] = useState<InventoryStackView | null>(null);
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
@@ -54,16 +57,28 @@ export default function InventoryActions({
     }
   };
 
-  const spendCard = (stack: InventoryStackView) =>
-    run(async () => {
+  /**
+   * Only reached from the dialog's Confirm button. Cancelling never calls the
+   * API at all, so the card simply stays where it was.
+   */
+  const confirmUse = async (note: string) => {
+    const stack = pending;
+    if (!stack) return;
+    await run(async () => {
       const itemId = stack.item_ids[0];
       if (!itemId) return;
-      await api(`/inventory/${itemId}/use`, { method: 'POST', body: JSON.stringify({}) });
+      const trimmed = note.trim();
+      await api(`/inventory/${itemId}/use`, {
+        method: 'POST',
+        body: JSON.stringify(trimmed ? { note: trimmed } : {}),
+      });
       setMessage(
         `You used ${stack.name}. Your teacher has been told, and the card is back in the deck for everyone.`,
       );
       setSelected(new Set());
     });
+    setPending(null);
+  };
 
   const toggle = (itemId: string) => {
     const next = new Set(selected);
@@ -100,7 +115,7 @@ export default function InventoryActions({
     });
 
   return (
-    <>
+    <div className="stack">
       {error ? (
         <p className="alert error" role="alert">
           {error}
@@ -112,72 +127,100 @@ export default function InventoryActions({
         </p>
       ) : null}
 
-      <ul className="deck-grid">
-        {stacks.map((stack) => (
-          <li key={stack.card_id} className="deck-card">
-            <div className={`bb-card card-${stack.rarity}`}>
-              {stack.image_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={stack.image_url} alt="" loading="lazy" />
-              ) : (
-                <span className="bb-card-initial" aria-hidden="true">
-                  {stack.name.slice(0, 1)}
-                </span>
-              )}
-              {stack.count > 1 ? <span className="deck-badge">×{stack.count}</span> : null}
-            </div>
-            <p className="deck-card-name">{stack.name}</p>
-            <p className="deck-card-meta">{RARITY_LABEL[stack.rarity]}</p>
-            {stack.effect_text ? <p className="deck-card-meta">{stack.effect_text}</p> : null}
-
-            {/*
-              Use is the only way out of a hand, by design. "Return" existed as
-              a symmetric counterpart and turned out to be a trap: it hands a
-              card back for nothing, and a student who taps it expecting an undo
-              has simply lost the card. The two legitimate exits — spending it,
-              or trading three up — are both here, and both give something back.
-            */}
-            <div className="card-actions">
-              <button className="link" disabled={busy} onClick={() => spendCard(stack)}>
-                Use
-              </button>
-            </div>
-
-            {tradesEnabled && NEXT_RARITY[stack.rarity] ? (
-              <div className="trade-picks">
-                {stack.item_ids.map((itemId, index) => (
-                  <label key={itemId} className="trade-pick">
-                    <input
-                      type="checkbox"
-                      checked={selected.has(itemId)}
-                      onChange={() => toggle(itemId)}
-                      aria-label={`Select copy ${index + 1} of ${stack.name} for trading`}
-                    />
-                  </label>
-                ))}
+      <ul className="inventory-grid">
+        {stacks.map((stack) => {
+          const tradeable = tradesEnabled && NEXT_RARITY[stack.rarity] !== undefined;
+          const pickedHere = stack.item_ids.filter((id) => selected.has(id)).length;
+          return (
+            <li key={stack.card_id} className={`inventory-card${pickedHere > 0 ? ' is-picked' : ''}`}>
+              <div className={`bb-card card-${stack.rarity}`}>
+                {stack.image_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={stack.image_url} alt="" loading="lazy" />
+                ) : (
+                  <span className="bb-card-initial" aria-hidden="true">
+                    {stack.name.slice(0, 1)}
+                  </span>
+                )}
+                {stack.count > 1 ? <span className="deck-badge">×{stack.count}</span> : null}
               </div>
-            ) : null}
-          </li>
-        ))}
+
+              <div className="inventory-card-body">
+                <p className="inventory-card-name">{stack.name}</p>
+                <span className={`rarity-chip rarity-${stack.rarity}`}>
+                  {RARITY_LABEL[stack.rarity]}
+                </span>
+                {stack.effect_text ? (
+                  <p className="inventory-card-effect">{stack.effect_text}</p>
+                ) : null}
+              </div>
+
+              {/*
+                Use is the only way out of a hand, by design — and it now asks
+                first. "Return" was removed earlier: it handed a card back for
+                nothing, and a student who tapped it expecting an undo simply
+                lost the card.
+              */}
+              <button disabled={busy} onClick={() => setPending(stack)}>
+                Use card
+              </button>
+
+              {tradeable ? (
+                <fieldset className="trade-picks">
+                  <legend>Trade</legend>
+                  {stack.item_ids.map((itemId, index) => (
+                    <label key={itemId} className="trade-pick">
+                      <input
+                        type="checkbox"
+                        checked={selected.has(itemId)}
+                        onChange={() => toggle(itemId)}
+                        aria-label={`Select copy ${index + 1} of ${stack.name} for trading`}
+                      />
+                    </label>
+                  ))}
+                </fieldset>
+              ) : null}
+            </li>
+          );
+        })}
       </ul>
 
       {tradesEnabled ? (
-        <div className="trade-bar">
-          <p className="hint" style={{ margin: 0 }}>
-            Tick {tradeRatio} cards of the same rarity to trade them in for one of the next rarity
-            up. The cards you give up go back into the deck.
-          </p>
-          <button disabled={busy || !canTrade} onClick={trade}>
+        <div className={`trade-bar${selectedItems.length > 0 ? ' is-active' : ''}`}>
+          <p>
             {selectedItems.length === 0
-              ? `Trade ${tradeRatio} cards up`
-              : canTrade && tradeRarity
-                ? `Trade ${tradeRatio} ${RARITY_LABEL[tradeRarity]} → 1 ${RARITY_LABEL[NEXT_RARITY[tradeRarity]!]}`
-                : selectedRarities.size > 1
-                  ? 'Pick cards of one rarity'
-                  : `Pick ${tradeRatio - selectedItems.length} more`}
-          </button>
+              ? `Tick ${tradeRatio} cards of one rarity to trade them for a card of the next rarity up.`
+              : `${selectedItems.length} of ${tradeRatio} selected. The cards you give up go back into the deck.`}
+          </p>
+          <div className="actions">
+            {selectedItems.length > 0 ? (
+              <button className="secondary" disabled={busy} onClick={() => setSelected(new Set())}>
+                Clear
+              </button>
+            ) : null}
+            <button disabled={busy || !canTrade} onClick={trade}>
+              {selectedItems.length === 0
+                ? `Trade ${tradeRatio} up`
+                : canTrade && tradeRarity
+                  ? `Trade ${tradeRatio} ${RARITY_LABEL[tradeRarity]} → 1 ${RARITY_LABEL[NEXT_RARITY[tradeRarity]!]}`
+                  : selectedRarities.size > 1
+                    ? 'Pick cards of one rarity'
+                    : selectedItems.length > tradeRatio
+                      ? `Pick only ${tradeRatio}`
+                      : `Pick ${tradeRatio - selectedItems.length} more`}
+            </button>
+          </div>
         </div>
       ) : null}
-    </>
+
+      {pending ? (
+        <UseCardDialog
+          card={pending}
+          busy={busy}
+          onCancel={() => setPending(null)}
+          onConfirm={confirmUse}
+        />
+      ) : null}
+    </div>
   );
 }

@@ -232,8 +232,17 @@ export default function RoomManager({
       setIssued([result.credentials]);
     });
 
+  const filteredPool = pool.filter((student) => {
+    const needle = search.trim().toLowerCase();
+    if (!needle) return true;
+    return (
+      student.display_name.toLowerCase().includes(needle) ||
+      (student.login_id ?? '').toLowerCase().includes(needle)
+    );
+  });
+
   return (
-    <>
+    <div className="stack">
       {error ? (
         <p className="alert error" role="alert">
           {error}
@@ -246,10 +255,14 @@ export default function RoomManager({
       ) : null}
 
       {issued.length > 0 ? (
-        <div className="panel credentials">
-          <h2 className="panel-title">Sign-in details — shown once</h2>
-          <p className="hint">
+        <section className="panel credentials">
+          <div className="panel-head">
+            <h2 className="panel-title">Sign-in details</h2>
+            <span className="tag">shown once</span>
+          </div>
+          <p className="muted">
             Print or copy these now. They cannot be shown again; a lost password needs a reset.
+            Students are asked to choose their own password the first time they sign in.
           </p>
           <table>
             <thead>
@@ -273,23 +286,32 @@ export default function RoomManager({
               ))}
             </tbody>
           </table>
-          <button className="secondary" style={{ marginTop: '1rem' }} onClick={() => setIssued([])}>
-            I have saved these
-          </button>
-        </div>
+          <div className="actions">
+            <button className="secondary" onClick={() => setIssued([])}>
+              I have saved these
+            </button>
+          </div>
+        </section>
       ) : null}
 
-      <div className="panel">
-        <h2 className="panel-title">Students</h2>
+      <section className="panel">
+        <div className="panel-head">
+          <h2 className="panel-title">Roster</h2>
+          {roster.length > 0 ? (
+            <span className="muted small">
+              {selected.size > 0 ? `${selected.size} selected` : 'Tick students to award tokens'}
+            </span>
+          ) : null}
+        </div>
 
         {roster.length === 0 ? (
-          <p className="hint">No students yet. Add one below or paste a class list.</p>
+          <p className="muted">No students yet. Add some below.</p>
         ) : (
           <>
-            <table>
+            <table className="roster">
               <thead>
                 <tr>
-                  <th style={{ width: '2.5rem' }}>
+                  <th className="check-col">
                     <input
                       type="checkbox"
                       aria-label="Select all students"
@@ -301,16 +323,21 @@ export default function RoomManager({
                       }
                     />
                   </th>
-                  <th>Name</th>
+                  <th>Student</th>
                   <th>Login ID</th>
-                  <th>Tokens</th>
-                  <th />
+                  <th className="num">Tokens</th>
+                  <th>
+                    <span className="visually-hidden">Actions</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {roster.map((student) => (
-                  <tr key={student.enrollment_id}>
-                    <td>
+                  <tr
+                    key={student.enrollment_id}
+                    className={selected.has(student.enrollment_id) ? 'is-selected' : undefined}
+                  >
+                    <td className="check-col">
                       <input
                         type="checkbox"
                         aria-label={`Select ${student.display_name}`}
@@ -319,33 +346,39 @@ export default function RoomManager({
                       />
                     </td>
                     <td>
-                      {student.display_name}
+                      <span className="cell-strong">{student.display_name}</span>
                       {student.must_change_password ? (
-                        <span className="tag">password not set</span>
+                        <span className="tag">not signed in yet</span>
                       ) : null}
                       {student.locked ? <span className="tag danger">locked</span> : null}
                     </td>
                     <td>
                       <code>{student.login_id}</code>
                     </td>
-                    <td>{student.token_balance}</td>
-                    <td style={{ textAlign: 'right' }}>
-                      <button
-                        className="link"
-                        disabled={busy}
-                        onClick={() => adjust(student, -1)}
-                        aria-label={`Take tokens from ${student.display_name}`}
-                      >
-                        − Tokens
-                      </button>
-                      <button
-                        className="link"
-                        disabled={busy}
-                        onClick={() => adjust(student, 1)}
-                        aria-label={`Give tokens to ${student.display_name}`}
-                      >
-                        + Tokens
-                      </button>
+                    <td className="num">
+                      <span className="token-cell">
+                        <button
+                          className="icon-button small"
+                          disabled={busy}
+                          onClick={() => adjust(student, -1)}
+                          aria-label={`Take tokens from ${student.display_name}`}
+                          title="Take tokens"
+                        >
+                          −
+                        </button>
+                        <span className="token-value">{student.token_balance}</span>
+                        <button
+                          className="icon-button small"
+                          disabled={busy}
+                          onClick={() => adjust(student, 1)}
+                          aria-label={`Give tokens to ${student.display_name}`}
+                          title="Give tokens"
+                        >
+                          +
+                        </button>
+                      </span>
+                    </td>
+                    <td className="row-actions">
                       <button
                         className="link"
                         disabled={busy}
@@ -368,7 +401,7 @@ export default function RoomManager({
             </table>
 
             <div className="award-bar">
-              <div>
+              <div className="award-amount">
                 <label htmlFor="amount">Tokens</label>
                 <input
                   id="amount"
@@ -377,8 +410,8 @@ export default function RoomManager({
                   onChange={(event) => setAmount(event.target.value)}
                 />
               </div>
-              <div style={{ flex: 1 }}>
-                <label htmlFor="note">Reason (optional, but students see it)</label>
+              <div className="award-note">
+                <label htmlFor="note">Reason — students see this</label>
                 <input
                   id="note"
                   placeholder="Great pitch in week 4"
@@ -387,113 +420,124 @@ export default function RoomManager({
                 />
               </div>
               <button disabled={busy || selected.size === 0} onClick={award}>
-                Award to {selected.size} selected
+                {selected.size === 0
+                  ? 'Award tokens'
+                  : `Award to ${selected.size} student${selected.size === 1 ? '' : 's'}`}
               </button>
             </div>
           </>
         )}
-      </div>
+      </section>
 
-      <div className="panel" style={{ marginTop: '1.5rem' }}>
-        <h2 className="panel-title">Add students already at your school</h2>
-        <p className="hint">
-          A student in two classes is one account with two enrolments — they keep one login, and
-          their tokens and cards are counted separately per room.
-        </p>
+      {/*
+        Three ways to add students, which used to be three full panels stacked
+        under the roster. They are alternatives, so they sit behind disclosures:
+        the page shows the roster first, and only the route the educator picks
+        opens up.
+      */}
+      <section className="panel">
+        <h2 className="panel-title">Add students</h2>
 
-        {pickerOpen ? (
-          <>
-            <label htmlFor="student-search">Search</label>
-            <input
-              id="student-search"
-              placeholder="Name or login ID"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-
-            {pool.length === 0 ? (
-              <p className="hint">Everyone at your school is already in this room.</p>
+        <details className="disclosure">
+          <summary>From students already at your school</summary>
+          <div className="disclosure-body">
+            <p className="muted">
+              A student in two classes is one account with two enrolments — one login, with tokens
+              and cards counted separately per room.
+            </p>
+            {pickerOpen ? (
+              <>
+                <label htmlFor="student-search">Search</label>
+                <input
+                  id="student-search"
+                  placeholder="Name or login ID"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                />
+                {pool.length === 0 ? (
+                  <p className="muted">Everyone at your school is already in this room.</p>
+                ) : (
+                  <ul className="pick-list">
+                    {filteredPool.map((student) => (
+                      <li key={student.id}>
+                        <label className="checkbox">
+                          <input
+                            type="checkbox"
+                            checked={picked.has(student.id)}
+                            onChange={() => {
+                              const next = new Set(picked);
+                              if (next.has(student.id)) next.delete(student.id);
+                              else next.add(student.id);
+                              setPicked(next);
+                            }}
+                          />
+                          {student.display_name} <code>{student.login_id}</code>
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <div className="actions">
+                  <button disabled={busy || picked.size === 0} onClick={addExisting}>
+                    Add {picked.size} to this room
+                  </button>
+                  <button
+                    className="secondary"
+                    disabled={busy}
+                    onClick={() => setPickerOpen(false)}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </>
             ) : (
-              <ul className="pick-list">
-                {pool
-                  .filter((student) => {
-                    const needle = search.trim().toLowerCase();
-                    if (!needle) return true;
-                    return (
-                      student.display_name.toLowerCase().includes(needle) ||
-                      (student.login_id ?? '').toLowerCase().includes(needle)
-                    );
-                  })
-                  .map((student) => (
-                    <li key={student.id}>
-                      <label className="checkbox">
-                        <input
-                          type="checkbox"
-                          checked={picked.has(student.id)}
-                          onChange={() => {
-                            const next = new Set(picked);
-                            if (next.has(student.id)) next.delete(student.id);
-                            else next.add(student.id);
-                            setPicked(next);
-                          }}
-                        />
-                        {student.display_name} <code>{student.login_id}</code>
-                      </label>
-                    </li>
-                  ))}
-              </ul>
-            )}
-
-            <div className="card-actions">
-              <button disabled={busy || picked.size === 0} onClick={addExisting}>
-                Add {picked.size} to this room
+              <button className="secondary" disabled={busy} onClick={loadSchoolStudents}>
+                Choose students
               </button>
-              <button className="secondary" disabled={busy} onClick={() => setPickerOpen(false)}>
-                Cancel
+            )}
+          </div>
+        </details>
+
+        <details className="disclosure">
+          <summary>Create one new student</summary>
+          <div className="disclosure-body">
+            <label htmlFor="new-name">Student&apos;s name</label>
+            <div className="inline-form">
+              <input
+                id="new-name"
+                placeholder="Aisha Tan"
+                value={newName}
+                onChange={(event) => setNewName(event.target.value)}
+              />
+              <button disabled={busy || !newName.trim()} onClick={addStudent}>
+                Create
               </button>
             </div>
-          </>
-        ) : (
-          <button className="secondary" disabled={busy} onClick={loadSchoolStudents}>
-            Choose from existing students
-          </button>
-        )}
-      </div>
+          </div>
+        </details>
 
-      <div className="panel" style={{ marginTop: '1.5rem' }}>
-        <h2 className="panel-title">Create a new student</h2>
-
-        <label htmlFor="new-name">One student</label>
-        <div className="inline-form">
-          <input
-            id="new-name"
-            placeholder="Aisha Tan"
-            value={newName}
-            onChange={(event) => setNewName(event.target.value)}
-          />
-          <button disabled={busy || !newName.trim()} onClick={addStudent}>
-            Add
-          </button>
-        </div>
-
-        <label htmlFor="csv" style={{ marginTop: '1.25rem' }}>
-          Or paste a class list
-        </label>
-        <textarea
-          id="csv"
-          rows={5}
-          placeholder={'Aisha Tan\nBen Cole\nChi Nwosu'}
-          value={csv}
-          onChange={(event) => setCsv(event.target.value)}
-        />
-        <p className="hint">
-          One name per line. Add a comma and a school ID to set login IDs yourself:{' '}
-          <code>Aisha Tan,s1234567a</code>
-        </p>
-        <button disabled={busy || !csv.trim()} onClick={importCsv}>
-          Import class list
-        </button>
-      </div>
-    </>
+        <details className="disclosure">
+          <summary>Paste a whole class list</summary>
+          <div className="disclosure-body">
+            <label htmlFor="csv">One name per line</label>
+            <textarea
+              id="csv"
+              rows={6}
+              placeholder={'Aisha Tan\nBen Cole\nChi Nwosu'}
+              value={csv}
+              onChange={(event) => setCsv(event.target.value)}
+            />
+            <p className="muted small">
+              To set login IDs yourself, add a comma and an ID: <code>Aisha Tan,s1234567a</code>
+            </p>
+            <div className="actions">
+              <button disabled={busy || !csv.trim()} onClick={importCsv}>
+                Import class list
+              </button>
+            </div>
+          </div>
+        </details>
+      </section>
+    </div>
   );
 }

@@ -31,7 +31,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
 
   if (!result.ok) {
     return (
-      <main className="shell">
+      <main id="main" className="shell auth">
         <h1>Invitation unavailable</h1>
         <div className="panel">
           <p className="alert error" role="alert">
@@ -49,7 +49,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   const roleLabel = invitation.role === 'school_admin' ? 'an administrator' : 'an educator';
 
   return (
-    <main className="shell">
+    <main id="main" className="shell auth">
       <h1>Join {invitation.schoolName}</h1>
       <p className="lede">
         You were invited as {roleLabel}. Set a password to activate{' '}
