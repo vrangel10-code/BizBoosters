@@ -96,6 +96,9 @@ model Session {
   userAgent String?   @map("user_agent")
   ip        String?
   createdAt DateTime  @default(now()) @map("created_at")
+  /// "Keep me signed in" was ticked: a 30-day rolling session whose cookie
+  /// survives closing the browser. Otherwise the cookie ends with the browser.
+  persistent Boolean  @default(false)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

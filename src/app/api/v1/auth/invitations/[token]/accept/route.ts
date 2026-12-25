@@ -10,7 +10,7 @@ export const POST = handle(
     const { token } = await context.params;
     const body = await parseBody(request, acceptInvitationSchema);
 
-    const { user, sessionToken, expiresAt } = await acceptInvitation({
+    const { user, sessionToken } = await acceptInvitation({
       token,
       displayName: body.display_name,
       password: body.password,
@@ -18,7 +18,9 @@ export const POST = handle(
       userAgent: request.headers.get('user-agent'),
     });
 
-    await setSessionCookie(sessionToken, expiresAt);
+    // A plain session: the lecturer chooses "Keep me signed in" at their next
+    // sign-in, on a device they know is theirs.
+    await setSessionCookie(sessionToken, { persistent: false });
 
     return created({
       user: {

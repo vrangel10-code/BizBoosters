@@ -16,12 +16,15 @@ export interface LoginInput {
   password: string;
   ip: string;
   userAgent?: string | null;
+  /** "Keep me signed in": a 30-day session whose cookie survives the browser closing. */
+  remember?: boolean;
 }
 
 export interface LoginResult {
   user: User;
   token: string;
   expiresAt: Date;
+  persistent: boolean;
 }
 
 async function findByIdentifier(identifier: string): Promise<User | null> {
@@ -36,6 +39,7 @@ export async function login({
   password,
   ip,
   userAgent,
+  remember = false,
 }: LoginInput): Promise<LoginResult> {
   const normalized = normalizeIdentifier(identifier);
 
@@ -117,12 +121,17 @@ export async function login({
       where: { id: user.id },
       data: { failedLoginCount: 0, lockedUntil: null, lastLoginAt: new Date() },
     }),
-    createSession({ userId: user.id, role: user.role, ip, userAgent }),
+    createSession({ userId: user.id, role: user.role, ip, userAgent, remember }),
   ]);
 
   await recordAudit({ action: 'auth.login_succeeded', actorUserId: user.id, targetUserId: user.id, ip });
 
-  return { user, token: session.token, expiresAt: session.expiresAt };
+  return {
+    user,
+    token: session.token,
+    expiresAt: session.expiresAt,
+    persistent: session.persistent,
+  };
 }
 
 export interface ChangePasswordInput {

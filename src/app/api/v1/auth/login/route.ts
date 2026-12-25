@@ -8,14 +8,15 @@ export const dynamic = 'force-dynamic';
 export const POST = handle(async (request: Request) => {
   const body = await parseBody(request, loginSchema);
 
-  const { user, token, expiresAt } = await login({
+  const { user, token, persistent } = await login({
     identifier: body.identifier,
     password: body.password,
     ip: clientIp(request),
     userAgent: request.headers.get('user-agent'),
+    remember: body.remember ?? false,
   });
 
-  await setSessionCookie(token, expiresAt);
+  await setSessionCookie(token, { persistent });
 
   return json({
     user: {

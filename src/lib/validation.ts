@@ -3,6 +3,8 @@ import { z } from 'zod';
 export const loginSchema = z.object({
   identifier: z.string().min(1, 'Enter your email or login ID.').max(320),
   password: z.string().min(1, 'Enter your password.').max(200),
+  /** "Keep me signed in on this device". */
+  remember: z.boolean().optional(),
 });
 
 export const changePasswordSchema = z.object({

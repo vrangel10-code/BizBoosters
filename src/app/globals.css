@@ -2309,3 +2309,8 @@ a.lootbox:active {
   background: rgba(52, 211, 153, 0.16);
   color: #6ee7b7;
 }
+
+/* "Keep me signed in" sits tight above its explanation. */
+.checkbox.remember-me {
+  margin: 0.25rem 0 0.25rem;
+}

@@ -15,6 +15,7 @@ export default function LoginPage() {
   const router = useRouter();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
+  const [remember, setRemember] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -26,7 +27,7 @@ export default function LoginPage() {
     try {
       const result = await api<LoginResponse>('/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ identifier, password }),
+        body: JSON.stringify({ identifier, password, remember }),
       });
 
       if (result.must_change_password) {
@@ -77,6 +78,20 @@ export default function LoginPage() {
           value={password}
           onChange={setPassword}
         />
+
+        <label className="checkbox remember-me">
+          <input
+            type="checkbox"
+            name="remember"
+            checked={remember}
+            onChange={(event) => setRemember(event.target.checked)}
+          />
+          Keep me signed in
+        </label>
+        <p className="hint">
+          Stay signed in on this device for 30 days, even after closing the browser. Don&apos;t tick
+          this on a shared or school computer.
+        </p>
 
         <button type="submit" disabled={busy}>
           {busy ? 'Signing in…' : 'Sign in'}
