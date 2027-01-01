@@ -12,7 +12,14 @@ export const dynamic = 'force-dynamic';
  */
 export const GET = handle(async () => {
   await requireEducator();
-  return json({ public_key: pushConfig()?.publicKey ?? null });
+  const config = pushConfig();
+  if (config) return json({ public_key: config.publicKey });
+  // Names only, never values: tells whoever is setting the site up which
+  // environment variable the running site cannot see.
+  const missing = ['VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY'].filter(
+    (name) => !process.env[name]?.trim(),
+  );
+  return json({ public_key: null, missing });
 });
 
 /** Turns phone notifications on for this device. Lecturers and admins only. */

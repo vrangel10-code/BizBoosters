@@ -224,6 +224,17 @@ describe('the subscription route', () => {
     await signInAs('priya@school.edu');
     expect(await (await subscriptionRoute.GET()).json()).toEqual({
       public_key: null,
+      missing: ['VAPID_PUBLIC_KEY'],
+    });
+  });
+
+  it('names every key the site cannot see, and never a value', async () => {
+    delete process.env.VAPID_PUBLIC_KEY;
+    process.env.VAPID_PRIVATE_KEY = '   ';
+    await signInAs('priya@school.edu');
+    expect(await (await subscriptionRoute.GET()).json()).toEqual({
+      public_key: null,
+      missing: ['VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY'],
     });
   });
 });
