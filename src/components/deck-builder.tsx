@@ -4,12 +4,16 @@ import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, ApiRequestError } from '@/components/api';
 import type { DeckEntryView } from '@/components/deck-grid';
+import CardPreviewDialog from '@/components/card-preview-dialog';
 
 interface CatalogCard {
   id: string;
   name: string;
   rarity: string;
   image_url: string | null;
+  image_full_url?: string | null;
+  effect_text?: string | null;
+  description?: string | null;
 }
 
 const RARITY_LABEL: Record<string, string> = {
@@ -56,6 +60,8 @@ export default function DeckBuilder({
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmText, setConfirmText] = useState('');
+  /** Index into `ordered` of the card shown large, or null when none is. */
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
 
   const grouped = useMemo(
     () =>
@@ -64,6 +70,9 @@ export default function DeckBuilder({
         .filter((group) => group.cards.length > 0),
     [catalog],
   );
+
+  /** Cards in the order they appear on the page, for stepping through the preview. */
+  const ordered = useMemo(() => grouped.flatMap((group) => group.cards), [grouped]);
 
   const plannedTotal = Object.values(totals).reduce(
     (sum, value) => sum + (Number(value) || 0),
@@ -175,7 +184,8 @@ export default function DeckBuilder({
         <h2 className="panel-title">Copies of each card</h2>
         <p className="hint">
           You set the <strong>total</strong> number of copies that exist. How many are in the deck
-          right now follows from that minus whatever students are holding.
+          right now follows from that minus whatever students are holding. Click a card to see it
+          larger.
         </p>
 
         <button className="secondary" onClick={applyPrototypeCounts}>
@@ -191,7 +201,13 @@ export default function DeckBuilder({
               const held = heldByCard.get(card.id) ?? 0;
               return (
                 <div key={card.id} className="deck-builder-row">
-                  <div className={`bb-card card-${card.rarity}`}>
+                  <button
+                    type="button"
+                    className={`bb-card card-${card.rarity} card-zoom`}
+                    onClick={() => setPreviewIndex(ordered.indexOf(card))}
+                    aria-label={`View ${card.name} larger`}
+                    title="Click to view larger"
+                  >
                     {card.image_url ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={card.image_url} alt="" loading="lazy" />
@@ -200,7 +216,10 @@ export default function DeckBuilder({
                         {card.name.slice(0, 1)}
                       </span>
                     )}
-                  </div>
+                    <span className="card-zoom-hint" aria-hidden="true">
+                      ⤢
+                    </span>
+                  </button>
                   <label htmlFor={`copies-${card.id}`}>{card.name}</label>
                   <input
                     id={`copies-${card.id}`}
@@ -226,6 +245,28 @@ export default function DeckBuilder({
           </button>
         </div>
       </div>
+
+      {previewIndex !== null ? (
+        <CardPreviewDialog
+          cards={ordered}
+          index={previewIndex}
+          onIndexChange={setPreviewIndex}
+          onClose={() => setPreviewIndex(null)}
+          detail={(card) => {
+            const copies = Number(totals[card.id] ?? 0) || 0;
+            const held = heldByCard.get(card.id) ?? 0;
+            return (
+              <>
+                <strong>
+                  {copies} {copies === 1 ? 'copy' : 'copies'}
+                </strong>{' '}
+                in this deck
+                {held > 0 ? ` · ${held} held by students` : ''}
+              </>
+            );
+          }}
+        />
+      ) : null}
 
       <div className="panel danger-zone">
         <h2 className="panel-title">Reset the deck</h2>

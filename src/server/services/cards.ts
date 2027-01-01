@@ -189,6 +189,8 @@ export interface CardView {
   effect_text: string | null;
   description: string | null;
   image_url: string | null;
+  /** The sharp 800px copy, for showing the card large. */
+  image_full_url: string | null;
   is_archived: boolean;
   rooms_using: number;
   /** Copies in students' hands right now. */
@@ -230,6 +232,7 @@ export async function listCards(
     effect_text: card.effectText,
     description: card.description,
     image_url: cardImageUrl(card.imageKey),
+    image_full_url: cardImageUrl(card.imageKey, 'full'),
     is_archived: card.isArchived,
     rooms_using: card._count.roomCards,
     held: heldFor.get(card.id) ?? 0,
