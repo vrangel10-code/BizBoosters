@@ -290,14 +290,18 @@ describe('tradeUp', () => {
     await card('L one', 'L', 1);
   };
 
-  /** Draws until the student holds `count` cards of `rarity`. */
+  /**
+   * Draws until the student holds `count` cards of `rarity`, returning the rest.
+   * Draws are random, so allow plenty of tries: hunting the one Uncommon among
+   * eleven cards failed about 1 run in 300 with 60 tries; with 400 it is never.
+   */
   async function collect(
     student: { enrollmentId: string; user: User },
     rarity: 'C' | 'U' | 'R' | 'L',
     count: number,
   ) {
     const ids: string[] = [];
-    for (let i = 0; i < 60 && ids.length < count; i += 1) {
+    for (let i = 0; i < 400 && ids.length < count; i += 1) {
       const result = await draw(student);
       if (result.card.rarity === rarity) ids.push(result.inventoryItemId);
       else await returnCard(student.user, room, student.enrollmentId, result.inventoryItemId);
@@ -308,7 +312,7 @@ describe('tradeUp', () => {
 
   it('surrenders three of one rarity for one of the next', async () => {
     await stockLadder();
-    const student = await addStudent('Aisha Tan', 2000);
+    const student = await addStudent('Aisha Tan', 10000);
     const commons = await collect(student, 'C', 3);
 
     const result = await tradeUp(student.user, room, student.enrollmentId, commons, randomUUID());
@@ -329,7 +333,7 @@ describe('tradeUp', () => {
 
   it('conserves copies: three go back, one comes out', async () => {
     await stockLadder();
-    const student = await addStudent('Aisha Tan', 2000);
+    const student = await addStudent('Aisha Tan', 10000);
     const commons = await collect(student, 'C', 3);
 
     const before = await getDeckOdds(room);
@@ -343,7 +347,7 @@ describe('tradeUp', () => {
 
   it('rejects a mixed-rarity selection', async () => {
     await stockLadder();
-    const student = await addStudent('Aisha Tan', 2000);
+    const student = await addStudent('Aisha Tan', 10000);
     const commons = await collect(student, 'C', 2);
     const uncommons = await collect(student, 'U', 1);
 
@@ -355,7 +359,7 @@ describe('tradeUp', () => {
 
   it('rejects the wrong number of cards', async () => {
     await stockLadder();
-    const student = await addStudent('Aisha Tan', 2000);
+    const student = await addStudent('Aisha Tan', 10000);
     const commons = await collect(student, 'C', 2);
 
     await expectApiError(
@@ -366,8 +370,8 @@ describe('tradeUp', () => {
 
   it('rejects cards the student does not own', async () => {
     await stockLadder();
-    const student = await addStudent('Aisha Tan', 2000);
-    const other = await addStudent('Ben Cole', 2000);
+    const student = await addStudent('Aisha Tan', 10000);
+    const other = await addStudent('Ben Cole', 10000);
     const mine = await collect(student, 'C', 2);
     const theirs = await collect(other, 'C', 1);
 
@@ -379,7 +383,7 @@ describe('tradeUp', () => {
 
   it('refuses to trade up from Legendary', async () => {
     await card('L one', 'L', 5);
-    const student = await addStudent('Aisha Tan', 2000);
+    const student = await addStudent('Aisha Tan', 10000);
     const legendaries = await collect(student, 'L', 3);
 
     await expectApiError(
@@ -391,8 +395,8 @@ describe('tradeUp', () => {
   it('refuses when the target rarity is empty, keeping the student’s cards', async () => {
     await card('C one', 'C', 10);
     await card('U one', 'U', 1);
-    const student = await addStudent('Aisha Tan', 2000);
-    const other = await addStudent('Ben Cole', 2000);
+    const student = await addStudent('Aisha Tan', 10000);
+    const other = await addStudent('Ben Cole', 10000);
 
     // Ben takes the only Uncommon.
     await collect(other, 'U', 1);
@@ -411,7 +415,7 @@ describe('tradeUp', () => {
 
   it('respects the room switch', async () => {
     await stockLadder();
-    const student = await addStudent('Aisha Tan', 2000);
+    const student = await addStudent('Aisha Tan', 10000);
     const commons = await collect(student, 'C', 3);
 
     const updated = await updateRoom({ actor: educator, room, tradesEnabled: false });
@@ -424,7 +428,7 @@ describe('tradeUp', () => {
 
   it('replays on a repeated idempotency key', async () => {
     await stockLadder();
-    const student = await addStudent('Aisha Tan', 2000);
+    const student = await addStudent('Aisha Tan', 10000);
     const commons = await collect(student, 'C', 3);
     const key = randomUUID();
 
